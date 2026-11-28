@@ -1,0 +1,28 @@
+{
+  "provider": "Codex CLI",
+  "requested_model": "gpt-6.2-sol",
+  "reasoning_effort": "high",
+  "task_prompt_sha256": "e19253fcf7e82e4ebcfd9eecefcbddd9d0a675ecf8ad08d0608054f402c92ba2",
+  "mode": "one turn, empty directory, no tool use, CLI output budget",
+  "host_exam_answers_and_tests_blocked": true,
+  "candidate_container_csv_only_asserted": true,
+  "working_directory": "new empty temporary directory",
+  "fresh_cli_home_only_preseeded_with_authentication": true,
+  "shell_apps_memories_web_and_delegation_disabled": true,
+  "exit_code": 0,
+  "usage": {
+    "input_tokens": 12816,
+    "cached_input_tokens": 9472,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 6638,
+    "reasoning_output_tokens": 4010
+  },
+  "tool_events": [],
+  "errors": [],
+  "cli_diagnostics": [
+    "Under-development features enabled: omit_skill_descriptions, skip_host_skill_discovery. Under-development features are incomplete and may behave unpredictably. To suppress this warning, set `suppress_unstable_features_warning = true` in <isolated-cli-home>/config.toml.",
+    "Model metadata for `gpt-6.2-sol` not found. Defaulting to fallback metadata; this can degrade performance and cause issues."
+  ],
+  "cli_stderr_on_failure": "",
+  "session_id_sha256": "649c300c7d189f3efad1808b85eae38108b4f5176123997f69ca1bfe946bbcc6"
+}

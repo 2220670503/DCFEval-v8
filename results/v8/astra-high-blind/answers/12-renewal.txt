@@ -1,0 +1,224 @@
+```python
+import csv
+from itertools import product
+from pathlib import Path
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter as letter
+
+def scalar(text):
+    try:
+        return int(text)
+    except ValueError:
+        try:
+            return float(text)
+        except ValueError:
+            return text
+
+def read(name):
+    with (Path("/app/data") / (name + ".csv")).open(newline="", encoding="utf-8-sig") as stream:
+        return [{key: scalar(value) for key, value in row.items()} for row in csv.DictReader(stream)]
+
+book = Workbook()
+book.remove(book.active)
+controls, facts, ledger, tape, evidence, pricing, nodes, paths, results = [
+    book.create_sheet(name) for name in
+    ("Controls", "Facts", "Ledger", "Tape", "Evidence", "Pricing", "Nodes", "Paths", "Results")
+]
+
+def formula(sheet, cell, expression):
+    sheet[cell] = "=" + expression
+
+controls.append(["Control", "Value"])
+for key, value in zip(("Revenue multiplier", "Rate shift", "Surrender multiplier",
+                       "Probability shift", "Expansion multiplier", "Information cutoff"),
+                      (1, 0, 1, 0, 1, 20260930)):
+    controls.append([key, value])
+
+facts.append(["Fact", "Value"])
+fact = {}
+for row, (key, value) in enumerate(read("case")[0].items(), 2):
+    facts.append([key, value])
+    fact[key] = f"Facts!B{row}"
+
+terms = ("tax_rate", "loss_limit", "expansion_cost", "surrender_rate", "restoration",
+         "terminal_bid_scale", "renewal_fee", "renewal_rate")
+fields = "record_id term status published effective amount units".split()
+ledger.append(fields + ["Converted", "Eligible row"])
+groups = {}
+for row, record in enumerate(sorted(read("notices"), key=lambda item: (
+        item["term"], item["published"], item["record_id"])), 2):
+    ledger.append([record[key] for key in fields])
+    formula(ledger, f"H{row}", f'F{row}/IF(G{row}="USDk",1000,IF(G{row}="pct",100,IF(G{row}="bp",10000,1)))')
+    formula(ledger, f"I{row}", f'IF(AND(C{row}="approved",D{row}<=Controls!B7,E{row}<={fact["economic_as_of"]}),ROW(),0)')
+    groups.setdefault(record["term"], []).append(row)
+
+evidence["A5"], evidence["B5"], evidence["C5"] = "Term", "Record ID", "Amount"
+term = {}
+for row, key in enumerate(terms, 6):
+    evidence[f"A{row}"] = key
+    indices = groups.get(key, [])
+    formula(evidence, f"D{row}", f"MAX(Ledger!I{indices[0]}:I{indices[-1]})" if indices else "0")
+    for target, source in (("B", "A"), ("C", "H")):
+        formula(evidence, f"{target}{row}", f"IF(D{row}=0,NA(),INDEX(Ledger!{source}:{source},D{row}))")
+    term[key] = f"Evidence!C{row}"
+
+records = read("tape")
+keys = list(records[0])
+tape.append(keys)
+tape_rows = {}
+for row, record in enumerate(records, 2):
+    tape.append([record[key] for key in keys])
+    tape_rows[record["period"], record["state"]] = row
+
+def quote(period, state, key):
+    return f"Tape!{letter(keys.index(key)+1)}{tape_rows[period,state]}"
+
+def shifted(probability):
+    return f"MAX(0,MIN(1,{probability}+Controls!B5))"
+
+pricing["A2"], pricing["A3"] = "Initial up", "Renewal compounding base"
+formula(pricing, "B2", shifted(fact["initial_up"]))
+formula(pricing, "B3", f'1+{term["renewal_rate"]}+Controls!B3')
+for period in range(1, 4):
+    base = f"(1+{quote(period,0,'spot_rate')}+Controls!B3)"
+    formula(results, f"B{17+period}", f'IF({base}>0,{base}^(-({fact["first_close"]}+{period-1})),NA())')
+
+nodes.append(("Period History Expanded Revenue EBITDA NWC TradingIncome TradingPretaxCash "
+              "Acquired1 Acquired2 Local1 Local2 DisposalGain Settlement "
+              "HoldIncome HoldLimit HoldUseA1 HoldUseA2 HoldUseL1 HoldUseL2 HoldTax HoldCash "
+              "SaleIncome SaleLimit SaleUseA1 SaleUseA2 SaleUseL1 SaleUseL2 SaleTax SaleCash "
+              "Continuation HoldOrRenew Decision Optimal NextUp").split())
+tree = {}
+for period in range(1, 4):
+    for digits in product("01", repeat=period):
+        for expanded in range(1 if period == 1 else 2):
+            tree["".join(digits), expanded] = len(tree) + 2
+
+def node(history, expanded, col):
+    return f"Nodes!{col}{tree[history,expanded]}"
+
+def average(prob, down, up):
+    return f"((1-{prob})*{down}+{prob}*{up})"
+
+outlay = f'{term["expansion_cost"]}*Controls!B6'
+for (history, expanded), row in tree.items():
+    period = len(history)
+    state = int(history[-1])
+    nodes[f"A{row}"], nodes[f"B{row}"], nodes[f"C{row}"] = period, history, expanded
+
+    def put(col, value):
+        formula(nodes, f"{col}{row}", value)
+
+    def src(key):
+        return quote(period, state, key)
+
+    def prev(col):
+        return node(history[:-1], expanded if period == 3 else 0, col)
+
+    revenue = f'{src("revenue")}*Controls!B2'
+    put("D", revenue + (f'*(1+{fact["expansion_revenue_lift"]})' if expanded else ""))
+    put("E", f'D{row}*{src("contribution")}-{src("fixed_opex")}' +
+        (f'-{fact["expansion_fixed_opex"]}' if expanded else ""))
+    put("F", f'D{row}*{src("nwc_rate")}')
+    put("G", f'E{row}-{src("da")}' + (f'-{outlay}*{fact[f"expansion_da_{period}"]}' if expanded else ""))
+    opening = fact["opening_nwc"] if period == 1 else prev("F")
+    put("H", f'E{row}-{src("capex")}-F{row}+{opening}')
+    put("I", fact["opening_loss_1"] if period == 1 else "0")
+    put("J", (fact["opening_loss_2"], f'{prev("J")}-{prev("R")}' if period == 2 else "0", "0")[period-1])
+    put("K", "0" if period == 1 else f'MAX(0,-{prev("G")})' if period == 2 else f'{prev("K")}-{prev("S")}')
+    put("L", f'MAX(0,-{prev("G")})' if period == 3 else "0")
+    if period > 1:
+        gross = (f'{src("surrender_bid")}*{term["surrender_rate"]}*Controls!B4' if period == 2
+                 else f'{src("terminal_bid")}*{term["terminal_bid_scale"]}')
+        net = f'{gross}-{term["restoration"]}'
+        basis = ("-" + outlay + "*(1-" + "-".join(fact[f"expansion_da_{idx}"]
+                 for idx in range(2, period+1)) + ")") if expanded else ""
+        put("M", f'{net}-{src("tax_basis")}{basis}')
+        put("N", f"{net}+F{row}")
+
+    for sale in range(1 if period == 1 else 2):
+        start = 15 + 8 * sale
+        income, cap, *rest = [letter(start+idx) for idx in range(8)]
+        used, tax, cash = rest[:4], rest[4], rest[5]
+        put(income, f"G{row}" + (f"+M{row}" if sale else ""))
+        put(cap, f'MAX(0,{income}{row})*{term["loss_limit"]}')
+        remaining = cap + str(row)
+        for stock, use in zip("IJKL", used):
+            put(use, f"MIN({stock}{row},MAX(0,{remaining}))")
+            remaining += f"-{use}{row}"
+        put(tax, f'MAX(0,{income}{row}-SUM({used[0]}{row}:{used[-1]}{row}))*{term["tax_rate"]}')
+        put(cash, f"H{row}-{tax}{row}" + (f"+N{row}" if sale else ""))
+
+    if period < 3:
+        put("AI", shifted(src("conditional_up")))
+    if period == 3:
+        base = "Pricing!B3"
+        put("AE", f'IF({base}>0,-{term["renewal_fee"]}+{fact["renewal_fcf_4"]}/{base}'
+            f'+({fact["renewal_fcf_5"]}+{fact["renewal_end_receipt"]}+F{row})/{base}^2,NA())')
+        put("AF", f"V{row}+AE{row}")
+        put("AG", f"--(AF{row}>AD{row})")
+    if period == 2:
+        future = average(f"AI{row}", *(node(history+digit, expanded, "AH") for digit in "01"))
+        put("AF", f"V{row}+{future}*Results!B20/Results!B19")
+        put("AG", f"--(AD{row}>AF{row})")
+    if period > 1:
+        put("AH", f"MAX(AD{row},AF{row})")
+
+for state in range(2):
+    history = str(state)
+    for expanded in range(2):
+        future = average(node(history, 0, "AI"), *(node(history+digit, expanded, "AH") for digit in "01"))
+        formula(results, f"B{21+2*state+expanded}", node(history, 0, "V") +
+                ("-" + outlay if expanded else "") + f"+{future}*B19/B18")
+
+initial = "Pricing!B2"
+formula(results, "B6", "B18*" + average(initial, "MAX(B21,B22)", "MAX(B23,B24)"))
+formula(results, "B7", "B18*MAX(" + average(initial, "B21", "B23") + "," + average(initial, "B22", "B24") + ")")
+for row, title in enumerate(("Adaptive EV", "Precommitted EV", "Observation value", "Forward EV",
+                             "Reconciliation", "Signed equity", "Common equity", "Per share",
+                             "Expected CF1", "Expected CF2", "Expected CF3", "Total probability",
+                             "Discount factor 1", "Discount factor 2", "Discount factor 3",
+                             "Down Keep", "Down Expand", "Up Keep", "Up Expand"), 6):
+    results[f"A{row}"] = title
+
+for row, expression in {
+    8: "B6-B7", 9: "IF(Pricing!B3>0,SUMPRODUCT(B14:B16,B18:B20),NA())", 10: "B6-B9",
+    11: f'B6+{fact["cash"]}-{fact["debt"]}', 12: "MAX(0,B11)", 13: f'B12/{fact["shares"]}',
+    17: "SUM(Paths!B6:B13)"
+}.items():
+    formula(results, f"B{row}", expression)
+for row, col in enumerate("FGH", 14):
+    formula(results, f"B{row}", f"SUMPRODUCT(Paths!B6:B13,Paths!{col}6:{col}13)")
+
+for idx, title in enumerate(("Path Probability Expanded Surrendered Renewed CF1 CF2 CF3 Tax1 "
+                             "Tax2 Tax3 Acquired2Used Local1Used Continuation Settlement Hold Surrender").split(), 1):
+    paths.cell(5, idx, title)
+for row, digits in enumerate(product("01", repeat=3), 6):
+    history = "".join(digits)
+    first, second = history[:1], history[:2]
+    paths[f"A{row}"] = history
+    def chosen(prefix, col):
+        return f'IF(C{row},{node(prefix,1,col)},{node(prefix,0,col)})'
+
+    probs = (initial, node(first, 0, "AI"), node(second, 0, "AI"))
+    keep = 21 + 2*int(first)
+    expressions = {
+        "B": "*".join(prob if digit == "1" else f"(1-{prob})" for digit, prob in zip(digits, probs)),
+        "C": f"--(Results!B{keep+1}>Results!B{keep})",
+        "D": chosen(second, "AG"), "E": f'IF(D{row},0,{chosen(history,"AG")})',
+        "F": f'{node(first,0,"V")}-IF(C{row},{outlay},0)',
+        "G": f'IF(D{row},{chosen(second,"AD")},{chosen(second,"V")})',
+        "H": f'IF(D{row},0,{chosen(history,"AH")})', "I": node(first, 0, "U"),
+        "J": f'IF(D{row},{chosen(second,"AC")},{chosen(second,"U")})',
+        "K": f'IF(D{row},0,IF(E{row},{chosen(history,"U")},{chosen(history,"AC")}))',
+        "L": f'IF(D{row},{chosen(second,"Z")},{chosen(second,"R")})',
+        "M": f'IF(D{row},0,IF(E{row},{chosen(history,"S")},{chosen(history,"AA")}))',
+        "N": f'IF(E{row},{chosen(history,"AE")},0)', "O": f'IF(D{row},{chosen(second,"N")},0)',
+        "P": chosen(second, "AF"), "Q": chosen(second, "AD")
+    }
+    for col, expression in expressions.items():
+        formula(paths, f"{col}{row}", expression)
+
+book.calculation.calcMode = "auto"
+book.save("/app/output.xlsx")
+```

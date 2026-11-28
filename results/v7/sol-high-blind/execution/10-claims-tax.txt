@@ -1,0 +1,12 @@
+Traceback (most recent call last):
+  File "/tmp/sol-generate.py", line 120, in <module>
+    opening = sorted(read("beta_opening_losses.csv"), key=lambda record: record["origin_period"])
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/sol-generate.py", line 19, in read
+    with (Path("/app/data") / f"{name}.csv").open(newline="") as source:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/app/data/beta_opening_losses.csv.csv'
+

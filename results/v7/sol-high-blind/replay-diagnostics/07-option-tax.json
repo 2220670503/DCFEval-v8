@@ -1,0 +1,84 @@
+{
+  "status": "graded",
+  "reward": 1.0,
+  "raw_reward": 1.0,
+  "failures": [],
+  "groups": {
+    "operations": {
+      "passed": 54,
+      "total": 54
+    },
+    "cash_flow": {
+      "passed": 111,
+      "total": 111
+    },
+    "valuation": {
+      "passed": 50,
+      "total": 50
+    },
+    "alpha_moved": {
+      "passed": 215,
+      "total": 215
+    },
+    "beta_moved": {
+      "passed": 215,
+      "total": 215
+    },
+    "dual_shock": {
+      "passed": 215,
+      "total": 215
+    },
+    "risk_off": {
+      "passed": 215,
+      "total": 215
+    },
+    "risk_on": {
+      "passed": 215,
+      "total": 215
+    },
+    "lower_coupling": {
+      "passed": 215,
+      "total": 215
+    },
+    "upper_coupling": {
+      "passed": 215,
+      "total": 215
+    },
+    "tight_caps": {
+      "passed": 215,
+      "total": 215
+    },
+    "wide_caps": {
+      "passed": 215,
+      "total": 215
+    },
+    "invalid_alpha": {
+      "passed": 12,
+      "total": 12
+    },
+    "invalid_beta": {
+      "passed": 12,
+      "total": 12
+    },
+    "invalid_coupling": {
+      "passed": 16,
+      "total": 16
+    },
+    "audit_stakes": {
+      "passed": 86,
+      "total": 86
+    },
+    "audit_alternate": {
+      "passed": 4,
+      "total": 4
+    },
+    "peer_alpha": {
+      "passed": 3,
+      "total": 3
+    },
+    "peer_beta": {
+      "passed": 2,
+      "total": 2
+    }
+  }
+}

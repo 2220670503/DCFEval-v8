@@ -1,0 +1,210 @@
+```python
+import csv
+from itertools import product
+from pathlib import Path
+
+import xlsxwriter
+from openpyxl.utils import get_column_letter
+
+def read(name):
+    with (Path("/app/data") / (name + ".csv")).open(newline="", encoding="utf-8-sig") as source:
+        return list(csv.DictReader(source))
+
+def number(value):
+    try:
+        return int(value)
+    except ValueError:
+        try:
+            return float(value)
+        except ValueError:
+            return value
+
+book = xlsxwriter.Workbook("/app/output.xlsx")
+def sheet(name):
+    return book.add_worksheet(name)
+
+controls, facts, tape, notices, evidence, ops, paths, results = map(
+    sheet, ["Controls", "Facts", "Tape", "Notices", "Evidence", "Operations", "Paths", "Results"]
+)
+
+def formula(ws, cell, expression):
+    ws.write_formula(cell, "=" + expression)
+
+def headers(ws, names, row=1):
+    ws.write_row(row - 1, 0, names.split())
+
+headers(controls, "Control Value")
+for row, (key, value) in enumerate(zip(
+    "Revenue_multiplier Rate_shift Surrender_multiplier Probability_shift Expansion_multiplier Cutoff".split(),
+    [1, 0, 1, 0, 1, 20260930]
+), 2):
+    controls.write_row(row - 1, 0, [key, value])
+
+headers(facts, "Fact Value")
+fact = {}
+for row, (key, value) in enumerate(read("case")[0].items(), 2):
+    facts.write_row(row - 1, 0, [key, number(value)])
+    fact[key] = f"Facts!B{row}"
+
+def table(ws, records):
+    keys = list(records[0])
+    ws.write_row(0, 0, keys)
+    for row, record in enumerate(records, 1):
+        ws.write_row(row, 0, [number(record[key]) for key in keys])
+    return {key: get_column_letter(col) for col, key in enumerate(keys, 1)}
+
+quotes = read("tape")
+columns = table(tape, quotes)
+quote_rows = {(int(q["period"]), int(q["state"])): row for row, q in enumerate(quotes, 2)}
+
+def quote(period, state, key):
+    return f"Tape!{columns[key]}{quote_rows[period, state]}"
+
+ledger = sorted(read("notices"), key=lambda rec: (int(rec["published"]), int(rec["record_id"])))
+table(notices, ledger)
+notices.write_row("H1", ["Eligible_row", "Converted"])
+groups = {}
+for row, rec in enumerate(ledger, 2):
+    groups.setdefault(rec["term"], []).append(f"Notices!H{row}")
+    formula(notices, f"H{row}", f'IF(AND(C{row}="approved",D{row}<=Controls!B7,E{row}<={fact["economic_as_of"]}),ROW(),0)')
+    formula(notices, f"I{row}", f'F{row}/IF(G{row}="USDk",1000,IF(G{row}="pct",100,IF(G{row}="bp",10000,1)))')
+
+headers(evidence, "Term Record_ID Value Selected_row", 5)
+terms = "tax_rate loss_limit expansion_cost surrender_rate restoration terminal_bid_scale renewal_fee renewal_rate".split()
+for row, term in enumerate(terms, 6):
+    evidence.write(f"A{row}", term)
+    formula(evidence, f"D{row}", "MAX(" + ",".join(groups[term]) + ")")
+    for dest, src in [("B", "A"), ("C", "I")]:
+        formula(evidence, f"{dest}{row}", f"IF(D{row}=0,NA(),INDEX(Notices!{src}1:{src}{len(ledger)+1},D{row}))")
+
+def control_calc(row, label, expression):
+    controls.write(f"A{row}", label)
+    formula(controls, f"B{row}", expression)
+
+control_calc(9, "Expansion_outlay", "Evidence!C8*B6")
+control_calc(10, "Renewal_base", "1+Evidence!C13+B3")
+def shifted(ref):
+    return f"MAX(0,MIN(1,{ref}+Controls!B5))"
+
+control_calc(11, "Initial_up_shifted", shifted(fact["initial_up"]))
+prob = {(): "Controls!B11"}
+for period in (1, 2):
+    for state in (0, 1):
+        row = 12 + 2 * (period - 1) + state
+        control_calc(row, f"Up_after_{period}_{state}", shifted(quote(period, state, "conditional_up")))
+        prob[period, state] = f"Controls!B{row}"
+
+for period in (1, 2, 3):
+    base = f"(1+{quote(period, 0, 'spot_rate')}+Controls!B3)"
+    formula(results, f"B{17+period}", f"IF({base}>0,{base}^(-({fact['first_close']}+{period-1})),NA())")
+
+headers(ops, "Period History Expand Sale Revenue EBITDA NWC Extra_DA Extra_basis Settlement Taxable Offset_cap Use_acq1 Use_acq2 Use_local1 Use_local2 Tax Cash Acq2_left Local1_left Local2_left Renewal_net_PV Optimal_value Action Hold_value")
+nodes = {}
+row = 1
+for period in (1, 2, 3):
+    for history in product((0, 1), repeat=period):
+        for expand in (0, 1):
+            prev = nodes.get((history[:-1], expand, 0))
+            for sale in range(1 + int(period > 1)):
+                row += 1
+                nodes[history, expand, sale] = row
+                ops.write_row(row - 1, 0, [period, "".join(map(str, history)), expand, sale])
+                def put(col, expr):
+                    formula(ops, f"{col}{row}", expr)
+                def q(key):
+                    return quote(period, history[-1], key)
+                active = expand and period > 1
+                outlay = "Controls!B9" if expand else "0"
+                put("E", f"{q('revenue')}*Controls!B2" + (f"*(1+{fact['expansion_revenue_lift']})" if active else ""))
+                put("F", f"E{row}*{q('contribution')}-{q('fixed_opex')}" + ("-" + fact["expansion_fixed_opex"] if active else ""))
+                put("G", f"E{row}*{q('nwc_rate')}")
+                put("H", f"{outlay}*{fact['expansion_da_'+str(period)]}" if active else "0")
+                put("I", f"I{prev}-H{row}" if prev else outlay)
+                gross = (q("surrender_bid") + "*Evidence!C9*Controls!B4" if period == 2
+                         else q("terminal_bid") + "*Evidence!C11")
+                put("J", f"{gross}-Evidence!C10+G{row}" if sale else "0")
+                gain = f"+J{row}-G{row}-{q('tax_basis')}-I{row}" if sale else ""
+                put("K", f"F{row}-{q('da')}-H{row}{gain}")
+                put("L", f"MAX(0,K{row})*Evidence!C7")
+                acq2 = fact["opening_loss_2"] if period == 1 else f"S{prev}" if period == 2 else "0"
+                local1 = f"T{prev}" if prev else "0"
+                local2 = f"U{prev}" if period == 3 else "0"
+                left = f"L{row}"
+                for col, lot in zip("MNOP", [fact["opening_loss_1"] if period == 1 else "0", acq2, local1, local2]):
+                    put(col, f"MIN({lot},MAX(0,{left}))")
+                    left += f"-{col}{row}"
+                put("Q", f"MAX(0,K{row}-SUM(M{row}:P{row}))*Evidence!C6")
+                opening = f"G{prev}" if prev else fact["opening_nwc"]
+                exercise = f"-{outlay}" if period == 1 else ""
+                put("R", f"F{row}-{q('capex')}-G{row}+{opening}-Q{row}+J{row}{exercise}")
+                put("S", f"{acq2}-N{row}" if period == 1 else "0")
+                put("T", f"MAX(0,-K{row})" if period == 1 else f"{local1}-O{row}")
+                put("U", f"MAX(0,-K{row})" if period == 2 else f"{local2}-P{row}")
+                if period == 3 and not sale:
+                    put("V", f"IF(Controls!B10>0,-Evidence!C12+{fact['renewal_fcf_4']}/Controls!B10+({fact['renewal_fcf_5']}+{fact['renewal_end_receipt']}+G{row})/Controls!B10^2,NA())")
+
+def weighted(down, up, probability):
+    return f"((1-{probability})*{down}+{probability}*{up})"
+
+for (history, expand, sale), row in nodes.items():
+    if sale:
+        continue
+    period = len(history)
+    if period == 3:
+        alternative = nodes[history, expand, 1]
+        put("X", f"--(R{row}+V{row}>R{alternative})")
+        put("W", f"IF(X{row},R{row}+V{row},R{alternative})")
+    else:
+        children = [f"W{nodes[history+(state,), expand, 0]}" for state in (0, 1)]
+        future = weighted(*children, prob[period, history[-1]])
+        put("Y", f"R{row}+{future}*Results!B{18+period}/Results!B{17+period}")
+        if period == 2:
+            alternative = nodes[history, expand, 1]
+            put("X", f"--(R{alternative}>Y{row})")
+            put("W", f"IF(X{row},R{alternative},Y{row})")
+        else:
+            put("W", f"Y{row}")
+
+labels = ["Adaptive EV", "Precommitted EV", "Observation value", "Forward EV", "EV difference",
+          "Signed equity", "Common equity", "Per share", "Expected cash 1", "Expected cash 2",
+          "Expected cash 3", "Total probability", "DF 1", "DF 2", "DF 3",
+          "Down Keep", "Down Expand", "Up Keep", "Up Expand"]
+results.write_column("A6", labels)
+for state, expand in product((0, 1), repeat=2):
+    formula(results, f"B{21+2*state+expand}", f"Operations!W{nodes[(state,), expand, 0]}")
+initial = prob[()]
+back = weighted("MAX(B21:B22)", "MAX(B23:B24)", initial)
+pre = ",".join(weighted(f"B{21+i}", f"B{23+i}", initial) for i in (0, 1))
+for row, expr in enumerate([f"B18*{back}", f"B18*MAX({pre})", "B6-B7", "SUMPRODUCT(B14:B16,B18:B20)",
+                            "B6-B9", f"B6+{fact['cash']}-{fact['debt']}", "MAX(0,B11)",
+                            f"B12/{fact['shares']}"], 6):
+    formula(results, f"B{row}", expr)
+
+headers(paths, "History Probability Expand Surrender Renew Cash1 Cash2 Cash3 Tax1 Tax2 Tax3 Acq2_used Local1_used Continuation Settlement Hold Surrender_value", 5)
+for row, history in enumerate(product((0, 1), repeat=3), 6):
+    paths.write(f"A{row}", "".join(map(str, history)))
+    def path(col, expr):
+        formula(paths, f"{col}{row}", expr)
+    probabilities = [initial, prob[1, history[0]], prob[2, history[1]]]
+    path("B", "*".join(p if bit else f"(1-{p})" for bit, p in zip(history, probabilities)))
+    start = 21 + 2 * history[0]
+    path("C", f"--(Results!B{start+1}>Results!B{start})")
+    def pick(period, col, sale=0):
+        refs = [f"Operations!{col}{nodes[history[:period], ex, sale]}" for ex in (1, 0)]
+        return f"IF(C{row},{refs[0]},{refs[1]})"
+    def second(col):
+        return f"IF(D{row},{pick(2,col,1)},{pick(2,col)})"
+    def third(col):
+        return f"IF(D{row},0,IF(E{row},{pick(3,col)},{pick(3,col,1)}))"
+    for col, expr in zip("DEFGHIJKLMNOPQ", [
+        pick(2, "X"), f"IF(D{row},0,{pick(3,'X')})", pick(1, "R"), second("R"),
+        f"{third('R')}+N{row}", pick(1, "Q"), second("Q"), third("Q"), second("N"),
+        third("O"), f"IF(E{row},{pick(3,'V')},0)", second("J"), pick(2, "Y"), pick(2, "R", 1)
+    ]):
+        path(col, expr)
+
+for row, col in enumerate("FGH", 14):
+    formula(results, f"B{row}", f"SUMPRODUCT(Paths!B6:B13,Paths!{col}6:{col}13)")
+formula(results, "B17", "SUM(Paths!B6:B13)")
+book.close()
+```

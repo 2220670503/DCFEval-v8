@@ -1,0 +1,9 @@
+{
+  "status": "invalid_submission",
+  "reward": 0.0,
+  "failures": [
+    {
+      "reason": "Missing or oversized output.xlsx"
+    }
+  ]
+}

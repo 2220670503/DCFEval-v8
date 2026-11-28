@@ -1,0 +1,204 @@
+```python
+import csv
+from itertools import product
+from pathlib import Path
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
+
+def read(name):
+    with (Path("/app/data") / (name + ".csv")).open(newline="") as stream:
+        return list(csv.DictReader(stream))
+
+def numeric(value):
+    try:
+        return int(value)
+    except ValueError:
+        try:
+            return float(value)
+        except ValueError:
+            return value
+
+book = Workbook()
+ctrl = book.active
+ctrl.title = "Controls"
+case, ledger, tape, ev, nodes, paths, res = (
+    book.create_sheet(name) for name in
+    ("Case", "Notices", "Tape", "Evidence", "Nodes", "Paths", "Results")
+)
+
+def formulas(sheet, row, col, expressions):
+    for offset, expression in enumerate(expressions):
+        sheet.cell(row, col + offset, "=" + expression.replace("@", str(row)))
+
+ctrl.append(["Control", "Value"])
+for label, value in zip(
+    ["Revenue multiplier", "Rate shift", "Bid multiplier", "Probability shift",
+     "Cost multiplier", "Information cutoff"], [1, 0, 1, 0, 1, 20260930]
+):
+    ctrl.append([label, value])
+
+facts = {}
+case.append(["Fact", "Value"])
+for row, (key, value) in enumerate(read("case")[0].items(), 2):
+    case.append([key, numeric(value)])
+    facts[key] = f"Case!B{row}"
+ctrl["A9"] = "Initial adjusted up probability"
+ctrl["B9"] = f"=MAX(0,MIN(1,{facts['initial_up']}+B5))"
+prob = "Controls!B9"
+
+terms = ["tax_rate", "loss_limit", "expansion_cost", "surrender_rate",
+         "restoration", "stable_growth", "stable_roic", "stable_wacc"]
+notices = read("notices")
+fields = ["record_id", "term", "status", "published", "effective", "amount", "units"]
+ledger.append(fields + ["Converted", "Eligible key"] + terms)
+scale = 10 ** max(len(record["record_id"]) for record in notices)
+for row, record in enumerate(notices, 2):
+    ledger.append([numeric(record[key]) for key in fields])
+    formulas(ledger, row, 8, [
+        'F@/IF(G@="USDk",1000,IF(G@="pct",100,IF(G@="bp",10000,1)))',
+        f'IF(AND(C@="approved",D@<=Controls!B7,E@<={facts["economic_as_of"]}),D@*{scale}+A@,0)'
+    ] + [f'IF(B@={get_column_letter(col)}$1,I@,0)' for col in range(10, 18)])
+end = len(notices) + 1
+for idx, term in enumerate(terms):
+    row = idx + 6
+    col = get_column_letter(10 + idx)
+    ev[f"A{row}"] = term
+    formulas(ev, row, 2, [
+        f"INDEX(Notices!A2:A{end},E@)", f"INDEX(Notices!H2:H{end},E@)",
+        f"MAX(Notices!{col}2:{col}{end})",
+        f"IF(D@=0,NA(),MATCH(D@,Notices!I2:I{end},0))"
+    ])
+tax, limit, cost, bid, restore, growth, roic, wacc = (
+    f"Evidence!C{row}" for row in range(6, 14)
+)
+outlay = f"({cost}*Controls!B6)"
+stable = f"({wacc}+Controls!B3)"
+valid = f"AND({stable}>{growth},{roic}>0,{roic}>{growth})"
+
+records = read("tape")
+fields = list(records[0])
+tape.append(fields + ["Adjusted up"])
+trows = {}
+for row, record in enumerate(records, 2):
+    tape.append([numeric(record[key]) for key in fields])
+    period, state = int(record["period"]), int(record["state"])
+    trows[period, state] = row
+    if period < 3:
+        formulas(tape, row, len(fields) + 1, ["MAX(0,MIN(1,D@+Controls!B5))"])
+
+def quote(period, state, field):
+    return f"Tape!{field}{trows[period, state]}"
+
+def average(up, down_value, up_value):
+    return f"((1-{up})*{down_value}+{up}*{up_value})"
+
+for period in range(1, 4):
+    base = f"(1+{quote(period, 0, 'C')}+Controls!B3)"
+    formulas(res, 17 + period, 2, [
+        f"IF({base}>0,{base}^(-({facts['first_close']}+{period-1})),NA())"
+    ])
+
+nodes.append("History Expand Sell Revenue EBITDA NWC ExtraDA NetProceeds Settlement Taxable "
+             "OffsetCap Acq1Used Acq2Used Local1Used Local2Used Tax Cash Acq2Left "
+             "Local1Left Local2Left Terminal AtClose Candidate".split())
+keys = [(hist, expand, sell) for period in range(1, 4)
+        for hist in product(range(2), repeat=period) for expand in range(2)
+        for sell in range(2 if period == 2 else 1)]
+index = {key: row for row, key in enumerate(keys, 2)}
+
+def node(hist, expand, sell, col):
+    return f"Nodes!{col}{index[hist, expand, sell]}"
+
+for (hist, expand, sell), row in index.items():
+    period, state = len(hist), hist[-1]
+    nodes.append(["".join(map(str, hist)), expand, sell])
+    def qt(col):
+        return quote(period, state, col)
+    def prev(col):
+        return node(hist[:-1], expand, 0, col)
+    active = expand and period > 1
+    uplift = f"(1+{facts['expansion_revenue_lift']})" if active else "1"
+    extra_opex = facts["expansion_fixed_opex"] if active else "0"
+    extra_da = outlay + "*" + facts[f"expansion_da_{period}"] if active else "0"
+    sale = f"{qt('K')}*{bid}*Controls!B4-{restore}" if sell else "0"
+    taxable = f"E@-{qt('H')}-G@"
+    if sell:
+        taxable += f"+H@-{qt('L')}" + (f"-{outlay}+G@" if active else "")
+    lot1 = facts["opening_loss_1"] if period == 1 else "0"
+    lot2 = facts["opening_loss_2"] if period == 1 else prev("R") if period == 2 else "0"
+    local1 = prev("S") if period > 1 else "0"
+    local2 = prev("T") if period == 3 else "0"
+    opening = facts["opening_nwc"] if period == 1 else prev("F")
+    cash = f"E@-{qt('I')}-F@+{opening}-P@+I@"
+    if expand and period == 1:
+        cash += "-" + outlay
+    terminal = (f"IF({valid},{qt('N')}*Controls!B2*{uplift}*(1-{tax})"
+                f"*(1-{growth}/{roic})/({stable}-{growth}),NA())" if period == 3 else "0")
+    candidate = "V@"
+    if period < 3 and not sell:
+        children = []
+        for child in range(2):
+            history = hist + (child,)
+            value = node(history, expand, 0, "W")
+            if period == 1:
+                value = f"MAX({value},{node(history, expand, 1, 'W')})"
+            children.append(value)
+        candidate += (f"+{average(qt('O'), *children)}"
+                      f"*Results!B{18+period}/Results!B{17+period}")
+    formulas(nodes, row, 4, [
+        f"{qt('E')}*Controls!B2*{uplift}", f"D@*{qt('F')}-{qt('G')}-{extra_opex}",
+        f"D@*{qt('J')}", extra_da, sale, "H@+F@" if sell else "0", taxable,
+        f"MAX(0,J@)*{limit}", f"MIN(K@,{lot1})", f"MIN(MAX(0,K@-L@),{lot2})",
+        f"MIN(MAX(0,K@-L@-M@),{local1})", f"MIN(MAX(0,K@-L@-M@-N@),{local2})",
+        f"MAX(0,J@-SUM(L@:O@))*{tax}", cash,
+        f"{lot2}-M@" if period == 1 else "0",
+        "MAX(0,-J@)" if period == 1 else f"{local1}-N@",
+        "MAX(0,-J@)" if period == 2 else f"{local2}-O@", terminal, "Q@+U@", candidate
+    ])
+
+for state, expand in product(range(2), repeat=2):
+    formulas(res, 21 + 2 * state + expand, 2, [node((state,), expand, 0, "W")])
+
+paths["A5"] = "History"
+for col, label in enumerate(("Probability Expand Surrender Renew Cash1 Cash2 Cash3 Tax1 Tax2 "
+                             "Tax3 Acq2Used Local1Used Continuation Settlement Hold Exit").split(), 2):
+    paths.cell(5, col, label)
+for row, hist in enumerate(product(range(2), repeat=3), 6):
+    first, second, third = hist
+    paths[f"A{row}"] = "".join(map(str, hist))
+    def chosen(period, sell, col):
+        branch = hist[:period]
+        return f"IF(C@,{node(branch, 1, sell, col)},{node(branch, 0, sell, col)})"
+    def at_second(col):
+        return f"IF(D@,{chosen(2, 1, col)},{chosen(2, 0, col)})"
+    def at_third(col):
+        return f"IF(D@,0,{chosen(3, 0, col)})"
+    chances = [prob, quote(1, first, "O"), quote(2, second, "O")]
+    weight = "*".join(p if bit else f"(1-{p})" for p, bit in zip(chances, hist))
+    keep = 21 + first * 2
+    formulas(paths, row, 2, [
+        weight, f"--(Results!B{keep+1}>Results!B{keep})", "--(Q@>P@)", "1-D@",
+        chosen(1, 0, "Q"), at_second("Q"), at_third("V"), chosen(1, 0, "P"),
+        at_second("P"), at_third("P"), at_second("M"), at_third("N"), at_third("U"),
+        at_second("I"), chosen(2, 0, "W"), chosen(2, 1, "W")
+    ])
+
+labels = ["Adaptive EV", "Precommitted EV", "Observation value", "Forward EV",
+          "Reconciliation", "Signed equity", "Floored equity", "Value per share",
+          "Expected cash 1", "Expected cash 2", "Expected cash 3", "Path probability",
+          "DF 1", "DF 2", "DF 3", "Down Keep", "Down Expand", "Up Keep", "Up Expand"]
+for row, label in enumerate(labels, 6):
+    res[f"A{row}"] = label
+expressions = [
+    "B18*" + average(prob, "MAX(B21,B22)", "MAX(B23,B24)"),
+    f"B18*MAX({average(prob,'B21','B23')},{average(prob,'B22','B24')})",
+    "B6-B7", f"IF({valid},SUMPRODUCT(B14:B16,B18:B20),NA())", "B6-B9",
+    f"B6+{facts['cash']}-{facts['debt']}", "MAX(0,B11)", f"B12/{facts['shares']}",
+    *[f"SUMPRODUCT(Paths!B6:B13,Paths!{col}6:{col}13)" for col in "FGH"],
+    "SUM(Paths!B6:B13)"
+]
+for row, expression in enumerate(expressions, 6):
+    formulas(res, row, 2, [expression])
+book.active = book.index(res)
+book.save("/app/output.xlsx")
+```

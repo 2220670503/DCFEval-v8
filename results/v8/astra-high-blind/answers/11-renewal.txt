@@ -1,0 +1,224 @@
+```python
+import csv
+from pathlib import Path
+from itertools import product
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter as col
+
+def read(name):
+    with (Path("/app/data") / (name + ".csv")).open(newline="") as src:
+        return list(csv.DictReader(src))
+
+def number(value):
+    try:
+        return int(value)
+    except ValueError:
+        try:
+            return float(value)
+        except ValueError:
+            return value
+
+wb = Workbook()
+wb.remove(wb.active)
+controls, case, tape, ledger, ev, model, paths, results = [
+    wb.create_sheet(name) for name in
+    ("Controls", "Case", "Tape", "Notices", "Evidence", "Schedule", "Paths", "Results")
+]
+
+def formula(sheet, addr, expr):
+    sheet[addr] = "=" + expr
+
+def rowform(sheet, row, start, exprs):
+    for idx, expr in enumerate(exprs, start):
+        formula(sheet, col(idx) + str(row), expr)
+
+controls.append(["Control", "Value"])
+for label, value in zip(("Revenue multiplier", "Rate shift", "Surrender multiplier",
+                         "Probability shift", "Expansion multiplier", "Information cutoff"),
+                        (1, 0, 1, 0, 1, 20260930)):
+    controls.append([label, value])
+
+case.append(["Fact", "Value"])
+facts = {}
+for idx, (key, value) in enumerate(read("case")[0].items(), 2):
+    case.append([key, number(value)])
+    facts[key] = f"Case!B{idx}"
+c = facts.__getitem__
+
+def shifted(ref):
+    return f"MAX(0,MIN(1,{ref}+Controls!B5))"
+
+controls["A8"] = "Initial shifted up probability"
+formula(controls, "B8", shifted(c("initial_up")))
+
+rows = read("tape")
+keys = list(rows[0])
+tape.append(keys + ["Shifted up probability"])
+tcols = {key: col(idx) for idx, key in enumerate(keys, 1)}
+trows = {}
+probcol = col(len(keys) + 1)
+for idx, item in enumerate(rows, 2):
+    tape.append([number(item[key]) for key in keys])
+    period, state = int(item["period"]), int(item["state"])
+    trows[period, state] = idx
+    if period < 3:
+        formula(tape, f"{probcol}{idx}", shifted(tcols["conditional_up"] + str(idx)))
+
+def up(period, state):
+    return f"Tape!{probcol}{trows[period,state]}"
+
+items = sorted(read("notices"), key=lambda x: (int(x["published"]), int(x["record_id"])))
+keys = ["record_id", "term", "status", "published", "effective", "amount", "units"]
+ledger.append(keys + ["Eligible", "Converted"])
+records = {}
+for idx, item in enumerate(items, 2):
+    ledger.append([number(item[key]) for key in keys])
+    rowform(ledger, idx, 8, [
+        f'AND(C{idx}="approved",D{idx}<=Controls!B7,E{idx}<={c("economic_as_of")})',
+        f'F{idx}/IF(G{idx}="USDk",1000,IF(G{idx}="pct",100,IF(G{idx}="bp",10000,1)))'
+    ])
+    records.setdefault(item["term"], []).append(idx)
+
+terms = ("tax_rate", "loss_limit", "expansion_cost", "surrender_rate", "restoration",
+         "terminal_bid_scale", "renewal_fee", "renewal_rate")
+ev.append(["Term", "Record ID", "Converted value"])
+for idx, term in enumerate(terms, 6):
+    ev[f"A{idx}"] = term
+    expr = "NA()"
+    for rec in records[term]:
+        expr = f"IF(Notices!H{rec},Notices!A{rec},{expr})"
+    rowform(ev, idx, 2, [expr, f"INDEX(Notices!I:I,MATCH(B{idx},Notices!A:A,0))"])
+
+controls["A9"] = "Exercise outlay"
+formula(controls, "B9", "Evidence!C8*B6")
+controls["A10"] = "Renewal compounding base"
+formula(controls, "B10", "IF(1+Evidence!C13+B3>0,1+Evidence!C13+B3,NA())")
+
+for period in (1, 2, 3):
+    rate = f"Tape!{tcols['spot_rate']}{trows[period,0]}"
+    base = f"(1+{rate}+Controls!B3)"
+    formula(results, f"B{17+period}", f"IF({base}>0,{base}^(-{c('first_close')}-{period-1}),NA())")
+
+model.append("History Expanded Sale Revenue EBITDA NWC ExtraDA ExpansionBasis NetProceeds Taxable "
+             "OffsetLimit Acquired1Used Acquired2Used Local1Used Local2Used Tax Acquired2Left "
+             "Local1Left Local2Left Settlement Cash Continuation Total Decision HoldValue Best".split())
+node = {}
+for period in (1, 2, 3):
+    for states in product("01", repeat=period):
+        hist = "".join(states)
+        tr = trows[period, int(hist[-1])]
+        def source(name):
+            return f"Tape!{tcols[name]}{tr}"
+        for expand in range(1 if period == 1 else 2):
+            parent = node.get((hist[:-1], expand if period == 3 else 0, 0))
+            for sale in range(1 if period == 1 else 2):
+                idx = len(node) + 2
+                node[hist, expand, sale] = idx
+                model.append([hist, expand, sale])
+                def cell(letter):
+                    return f"{letter}{idx}"
+                revenue, ebitda, nwc, da, basis, net, taxable, limit = map(cell, "DEFGHIJK")
+                lot1, lot2, local1, local2 = map(cell, "LMNO")
+                outlay = "Controls!B9" if expand else "0"
+                prior_nwc = f"F{parent}" if parent else c("opening_nwc")
+                acq1 = c("opening_loss_1") if period == 1 else "0"
+                acq2 = [c("opening_loss_2"), f"Q{parent}", "0"][period-1]
+                old1 = f"R{parent}" if parent else "0"
+                old2 = f"S{parent}" if period == 3 else "0"
+                extra = f"{outlay}*{c('expansion_da_'+str(period))}" if expand else "0"
+                if sale:
+                    bid = (source("surrender_bid")+"*Evidence!C9*Controls!B4" if period == 2
+                           else source("terminal_bid")+"*Evidence!C11")
+                    proceeds = bid + "-Evidence!C10"
+                    gain = f"+{net}-{source('tax_basis')}-{basis}"
+                else:
+                    proceeds, gain = "0", ""
+                continuation = (f"{c('renewal_fcf_4')}/Controls!B10+"
+                                f"({c('renewal_fcf_5')}+{c('renewal_end_receipt')}+{nwc})/"
+                                "Controls!B10^2-Evidence!C12" if period == 3 and not sale else "0")
+                rowform(model, idx, 4, [
+                    f"{source('revenue')}*Controls!B2*(1+{expand}*{c('expansion_revenue_lift')})",
+                    f"{revenue}*{source('contribution')}-{source('fixed_opex')}-{expand}*{c('expansion_fixed_opex')}",
+                    f"{revenue}*{source('nwc_rate')}", extra,
+                    (f"H{parent}" if period == 3 else outlay) + "-" + da,
+                    proceeds, f"{ebitda}-{source('da')}-{da}{gain}",
+                    f"MAX(0,{taxable})*Evidence!C7", f"MIN({acq1},{limit})",
+                    f"MIN({acq2},MAX(0,{limit}-{lot1}))",
+                    f"MIN({old1},MAX(0,{limit}-{lot1}-{lot2}))",
+                    f"MIN({old2},MAX(0,{limit}-{lot1}-{lot2}-{local1}))",
+                    f"MAX(0,{taxable}-SUM({lot1}:{local2}))*Evidence!C6",
+                    f"{acq2}-{lot2}",
+                    f"MAX(0,-{taxable})" if period == 1 else f"{old1}-{local1}",
+                    f"MAX(0,-{taxable})" if period == 2 else f"{old2}-{local2}",
+                    f"{net}+{nwc}" if sale else "0",
+                    f"{ebitda}-{source('capex')}-{nwc}+{prior_nwc}-{cell('P')}+{cell('T')}",
+                    continuation, f"{cell('U')}+{cell('V')}"
+                ])
+
+def mix(low, high, prob):
+    return f"((1-{prob})*{low}+{prob}*{high})"
+
+for (hist, expand, sale), idx in node.items():
+    period = len(hist)
+    if period == 1 or sale:
+        continue
+    sold = node[hist, expand, 1]
+    hold = f"W{idx}"
+    if period == 2:
+        children = [f"Z{node[hist+bit,expand,0]}" for bit in "01"]
+        hold += "+" + mix(*children, up(2, int(hist[-1]))) + "*Results!B20/Results!B19"
+    flag = f"W{sold}>Y{idx}" if period == 2 else f"Y{idx}>W{sold}"
+    rowform(model, idx, 24, [f"--({flag})", hold, f"MAX(Y{idx},W{sold})"])
+
+for state in range(2):
+    hist = str(state)
+    for expand in range(2):
+        idx = 21 + 2*state + expand
+        children = [f"Schedule!Z{node[hist+bit,expand,0]}" for bit in "01"]
+        value = f"Schedule!W{node[hist,0,0]}+" + mix(*children, up(1,state)) + "*B19/B18"
+        formula(results, f"B{idx}", value + ("-Controls!B9" if expand else ""))
+
+paths.append(["History", "Probability", "Expand", "Surrender", "Renew", "CF1", "CF2", "CF3",
+              "Tax1", "Tax2", "Tax3", "Acquired2Used2", "Local1Used3", "Continuation",
+              "Settlement", "Hold", "Surrender value"])
+for idx, states in enumerate(product("01", repeat=3), 6):
+    hist = "".join(states)
+    first, second, third = map(int, states)
+    one = node[hist[:1],0,0]
+    paths[f"A{idx}"] = hist
+    probs = ["Controls!B8", up(1,first), up(2,second)]
+    prob = "*".join(p if bit == "1" else f"(1-{p})" for p,bit in zip(probs,states))
+    def selected(period, letter, sale=0):
+        refs = [f"Schedule!{letter}{node[hist[:period],e,sale]}" for e in range(2)]
+        return f"IF(C{idx},{refs[1]},{refs[0]})"
+    def at2(letter):
+        return f"IF(D{idx},{selected(2,letter,1)},{selected(2,letter)})"
+    def at3(letter):
+        return f"IF(D{idx},0,IF(E{idx},{selected(3,letter)},{selected(3,letter,1)}))"
+    rowform(paths, idx, 2, [
+        prob, f"--(Results!B{22+2*first}>Results!B{21+2*first})",
+        selected(2,"X"), f"IF(D{idx},0,{selected(3,'X')})",
+        f"Schedule!W{one}-IF(C{idx},Controls!B9,0)", at2("U"), at3("W"),
+        f"Schedule!P{one}", at2("P"), at3("P"), at2("M"), at3("N"), at3("V"),
+        at2("T"), selected(2,"Y"), selected(2,"W",1)
+    ])
+
+labels = ["Adaptive EV", "Precommitted EV", "Observation value", "Forward EV", "Reconciliation",
+          "Signed equity", "Common equity", "Per share", "Expected CF1", "Expected CF2",
+          "Expected CF3", "Total probability", "DF1", "DF2", "DF3", "Down Keep", "Down Expand",
+          "Up Keep", "Up Expand"]
+for idx, label in enumerate(labels, 6):
+    results[f"A{idx}"] = label
+
+p = "Controls!B8"
+keep, expand = mix("B21","B23",p), mix("B22","B24",p)
+expressions = [
+    mix("MAX(B21,B22)","MAX(B23,B24)",p)+"*B18", f"MAX({keep},{expand})*B18",
+    "B6-B7", "SUMPRODUCT(B14:B16,B18:B20)+0*Controls!B10", "B6-B9",
+    f"B6+{c('cash')}-{c('debt')}", "MAX(0,B11)", f"B12/{c('shares')}"
+] + [f"SUMPRODUCT(Paths!B6:B13,Paths!{letter}6:{letter}13)" for letter in "FGH"] + ["SUM(Paths!B6:B13)"]
+for idx, expr in enumerate(expressions, 6):
+    formula(results, f"B{idx}", expr)
+
+wb.save("/app/output.xlsx")
+```

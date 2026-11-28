@@ -1,0 +1,249 @@
+```python
+from csv import DictReader
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter as col
+
+wb = Workbook()
+controls = wb.active
+controls.title = "Controls"
+alpha, beta, results, inputs = [wb.create_sheet(name) for name in ("Alpha", "Beta", "Results", "Inputs")]
+data_dir = Path("/app/data")
+
+
+def number(value):
+    try:
+        return float(value)
+    except ValueError:
+        return value
+
+
+def load(name, order=None):
+    with (data_dir / f"{name}.csv").open(newline="") as source:
+        reader = DictReader(source)
+        records = list(reader)
+        fields = reader.fieldnames
+    if order:
+        records.sort(key=lambda record: float(record[order]))
+    start = inputs.max_row + 2
+    inputs.cell(start, 1, name)
+    for index, field in enumerate(fields, 1):
+        inputs.cell(start + 1, index, field)
+    refs = []
+    for row, record in enumerate(records, start + 2):
+        refs.append({})
+        for index, field in enumerate(fields, 1):
+            inputs.cell(row, index, number(record[field]))
+            refs[-1][field] = f"Inputs!${col(index)}${row}"
+    return refs, records
+
+
+def formulas(sheet, column, rows):
+    for row, expression in rows.items():
+        sheet[f"{column}{row}"] = "=" + expression
+
+
+def pv(columns, flow_row, divisor_row, divisor_columns=None):
+    return "+".join(f"{flow}{flow_row}/{divisor}{divisor_row}"
+                    for flow, divisor in zip(columns, divisor_columns or columns))
+
+
+for row, (label, value) in enumerate((
+    ("Alpha EBIT multiplier", 1), ("Alpha rate shift", 0),
+    ("Alpha spot multiplier", 1), ("Alpha hedge multiplier", 1),
+    ("Beta EBIT multiplier", 1), ("Beta rate shift", 0),
+    ("Beta taxable income offset limit", 0.43), ("Beta annual dollar limit", 4.5),
+    ("Probability coupling", 0.6213), ("Contract cap multiplier", 1),
+), 2):
+    controls.cell(row, 1, label)
+    controls.cell(row, 2, value)
+
+periods = [col(index) for index in range(2, 12)]
+explicit, tail = periods[:5], periods[5:]
+a = load("alpha_assumptions")[0][0]
+alpha_forecast, alpha_raw = load("alpha_forecast")
+
+for index, (column, forecast, raw) in enumerate(zip(explicit, alpha_forecast, alpha_raw)):
+    previous = explicit[index - 1] if index else None
+    alpha[f"{column}5"] = int(raw["year"])
+    prior_fx = f"{previous}9" if previous else "$B$46"
+    local_div, usd_div, hedge_div = (f"{previous}{row}" if previous else "1" for row in (10, 11, 14))
+    ebit, fx = f"{column}6", f"{column}9"
+    formulas(alpha, column, {
+        6: f"{forecast['ebit']}*Controls!$B$2",
+        7: f"{ebit}-MAX(0,{ebit})*{a['operating_tax']}+{forecast['da']}-{forecast['capex']}-{forecast['nwc']}",
+        8: f"(1+{forecast['usd_inflation']})/(1+{forecast['local_inflation']})",
+        9: f"{prior_fx}*{column}8",
+        10: f"{local_div}*{column}15",
+        11: f"{usd_div}*{column}15*{column}8",
+        12: f"{column}7*{fx}",
+        13: f"{forecast['lcu_notional']}*Controls!$B$5*({forecast['strike']}-{fx})*(1-{a['hedge_tax']})",
+        14: f"{hedge_div}*(1+{forecast['hedge_rate']})",
+        15: f"1+{forecast['local_rate']}+Controls!$B$3",
+    })
+
+growth, nwc = a["local_growth"], a["terminal_nwc_cash"]
+invalid = f"B47<={growth}"
+normalized = f"F7*(1+{growth})"
+formulas(alpha, "B", {
+    31: f"IF({invalid},NA(),B51+B52)",
+    32: f"B31+B55+({a['local_cash']}-{a['local_debt']})*B46-{a['usd_debt']}",
+    33: f"B32/{a['shares']}",
+    46: f"{a['initial_spot']}*Controls!$B$4",
+    47: f"{a['stable_local_rate']}+Controls!$B$3",
+    48: f"(1+{a['stable_usd_inflation']})/(1+{a['stable_local_inflation']})",
+    51: pv(explicit, 12, 11),
+    52: f"IF({invalid},NA(),({normalized}*B58/(B57-B56)-{nwc}*B58/(1+B57))/F11)",
+    53: f"IF({invalid},NA(),B46*({pv(explicit, 7, 10)}+({normalized}/(B47-{growth})-{nwc}/(1+B47))/F10))",
+    54: "B31-B53",
+    55: pv(explicit, 13, 14),
+    56: f"(1+{growth})*B48-1",
+    57: "(1+B47)*B48-1",
+    58: "F9*B48",
+})
+
+b = load("beta_assumptions")[0][0]
+beta_forecast, beta_raw = load("beta_forecast")
+opening = load("beta_opening_losses", "origin_period")[0]
+vintages = [(record["origin_period"], record["expiry_period"], record["amount"], False)
+            for record in opening]
+vintages += [(str(period), None, "0", True) for period in range(1, len(explicit) + 1)]
+growth, tax = b["growth"], b["tax"]
+invalid = f"B47<={growth}"
+
+for index, (column, forecast, raw) in enumerate(zip(explicit, beta_forecast, beta_raw)):
+    beta[f"{column}5"] = int(raw["year"])
+    formulas(beta, column, {
+        6: f"{forecast['ebit']}*Controls!$B$6",
+        7: f"{column}6+{forecast['book_da']}-{forecast['tax_dep']}",
+        8: f"{column}68",
+        9: f"{column}69",
+        10: f"MAX(0,{column}7-{column}9)*{tax}",
+        11: f"{column}70",
+        12: f"{column}6-{column}10+{forecast['book_da']}-{forecast['capex']}-{forecast['nwc']}",
+        13: f"MAX(0,{column}7)*{tax}",
+        60: f"{tail[index]}69*{tax}",
+        61: f"{tail[index]}68",
+    })
+
+for index, (origin, expiry, seed, generated) in enumerate(vintages):
+    expired, used, closing = (base + index for base in (75, 85, 95))
+    formulas(beta, "M", {expired: origin})
+    formulas(beta, "N", {expired: expiry or f"M{expired}+{b['tax_loss_life']}"})
+    for period, column in enumerate(periods, 1):
+        prior = f"{periods[period - 2]}{closing}" if period > 1 else seed
+        earlier = f"SUM({column}85:{column}{used - 1})" if index else "0"
+        addition = f"+IF({column}65=$M${expired},MAX(0,-{column}66),0)" if generated else ""
+        formulas(beta, column, {
+            expired: f"IF({column}65>$N${expired},{prior},0)",
+            used: f"MIN({prior}-{column}{expired},MAX(0,{column}67-{earlier}))",
+            closing: f"{prior}-{column}{expired}-{column}{used}{addition}",
+        })
+
+for period, column in enumerate(periods, 1):
+    taxable = f"{column}7" if period <= len(explicit) else f"{periods[period - 2]}66*(1+{growth})"
+    positive = f"MAX(0,{column}66)"
+    formulas(beta, column, {
+        65: "COLUMN()-COLUMN($A$65)",
+        66: taxable,
+        67: f"MAX(0,MIN({positive},{positive}*Controls!$B$8,"
+            f"IF({column}65>={b['ownership_period']},Controls!$B$9,{positive})))",
+        71: f"(1+$B$47)^{column}65",
+        **{row: f"SUM({column}{base}:{column}{base + len(vintages) - 1})"
+           for row, base in zip((68, 69, 70), (75, 85, 95))},
+    })
+
+formulas(beta, "B", {
+    31: f"IF({invalid},NA(),SUM(B51:B53))",
+    32: f"B31+{b['cash']}-{b['debt']}",
+    33: f"B32/{b['shares']}",
+    47: f"{b['rate']}+Controls!$B$7",
+    51: pv(explicit, 12, 71),
+    52: f"IF({invalid},NA(),B54*(1+{growth})/(B47-{growth})/F71)",
+    53: pv(explicit, 60, 71, tail),
+    54: "F12+F10-F13",
+})
+
+parent = load("parent")[0][0]
+marks = load("marks", "year")[0]
+transition_refs, transition_raw = load("transition")
+transitions = {raw["after_state"]: refs for raw, refs in zip(transition_raw, transition_refs)}
+states = explicit[:4]
+
+for row, key in zip((81, 90, 91, 92, 93), ("initial", "1", "2", "3", "4")):
+    marginals = transitions[key]
+    p, q = marginals["p_alpha_up"], marginals["p_beta_up"]
+    lower = f"MAX(0,{p}+{q}-1)"
+    for column, expression in zip(states, (
+        f"{lower}+$B$45*(MIN({p},{q})-{lower})",
+        f"{p}-B{row}", f"{q}-B{row}", f"1-{p}-{q}+B{row}",
+    )):
+        formulas(results, column, {row: expression})
+
+
+def gross(mark, date):
+    return (f"{parent['participation']}*MAX(0,{mark}-{parent[f'strike_{date}']})",
+            f"MAX(0,{parent[f'floor_{date}']}-{mark})")
+
+
+for index, (column, directions) in enumerate(zip(
+    states, (("up", "up"), ("up", "down"), ("down", "up"), ("down", "down")),
+)):
+    alpha_direction, beta_direction = directions
+    receipt1, payout1 = gross(f"{column}84", 1)
+    receipt2, payout2 = gross(f"{column}86", 2)
+    conditional = f"B{90 + index}:E{90 + index}"
+    formulas(results, column, {
+        82: f"MIN($B$46,{receipt1})",
+        83: f"MIN($B$47,{payout1})",
+        85: f"SUMPRODUCT({conditional},B{65 + index}:E{65 + index})"
+            f"-SUMPRODUCT({conditional},B{70 + index}:E{70 + index})",
+        87: receipt2,
+        88: payout2,
+        95: f"$B$46-{column}82",
+        96: f"$B$47-{column}83",
+        **{row: f"$B$27*{mark[f'alpha_{alpha_direction}']}+$B$28*{mark[f'beta_{beta_direction}']}"
+           for row, mark in zip((84, 86), marks)},
+    })
+    for second in states:
+        formulas(results, second, {
+            60 + index: f"{column}$81*{second}{90 + index}",
+            65 + index: f"MIN({column}$95,MAX(0,{second}$87-{column}$82))",
+            70 + index: f"MIN({column}$96,{second}$88)",
+        })
+
+
+def path_pv(first_row, second_start):
+    return "+".join(
+        f"SUM(B{60 + index}:E{60 + index})*{column}{first_row}/B43"
+        f"+SUMPRODUCT(B{60 + index}:E{60 + index},B{second_start + index}:E{second_start + index})/B44"
+        for index, column in enumerate(states)
+    )
+
+
+formulas(results, "B", {
+    27: f"MAX(0,Alpha!B32)*{parent['stake_alpha']}",
+    28: f"MAX(0,Beta!B32)*{parent['stake_beta']}",
+    30: f"B34+{parent['cash']}+B32-{parent['debt']}",
+    31: "MAX(0,B30)",
+    32: "B51-B52",
+    33: f"B31/{parent['shares']}",
+    34: "SUM(B27:B28)",
+    37: "B40/B43+B41/B44",
+    38: "B32-B37",
+    39: "SUM(B60:E63)",
+    40: "SUMPRODUCT(B81:E81,B82:E82)-SUMPRODUCT(B81:E81,B83:E83)",
+    41: "SUMPRODUCT(B81:E81,B85:E85)",
+    43: f"1+{parent['first_rate']}",
+    44: f"B43*(1+{parent['second_rate']})",
+    45: "IF(AND(Controls!B10>=0,Controls!B10<=1),Controls!B10,NA())",
+    46: f"{parent['receipt_cap']}*Controls!B11",
+    47: f"{parent['payout_cap']}*Controls!B11",
+    51: path_pv(82, 65),
+    52: path_pv(83, 70),
+})
+
+wb.calculation.fullCalcOnLoad = True
+wb.save("/app/output.xlsx")
+```

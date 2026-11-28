@@ -1,0 +1,258 @@
+```python
+import csv
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter as column
+
+data = Path("/app/data")
+book = Workbook()
+controls = book.active
+controls.title = "Controls"
+alpha, beta, results = [book.create_sheet(name) for name in ("Alpha", "Beta", "Results")]
+
+for label, value in (
+    ("Alpha book EBIT multiplier", 1),
+    ("Alpha discount-rate shift", 0),
+    ("Alpha taxable-income offset fraction", 0.43),
+    ("Alpha post-change annual loss limit", 4.5),
+    ("Beta operating cash flow multiplier", 1),
+    ("Beta discount-rate shift", 0),
+    ("Beta sale offer multiplier", 1),
+    ("Beta high-state probability shift", 0),
+    ("Joint probability coupling", 0.3706),
+    ("Contract cap multiplier", 1),
+):
+    controls.append((label, value))
+controls.insert_rows(1)
+
+
+def inputs(sheet, name, top):
+    with (data / f"{name}.csv").open(newline="", encoding="utf-8-sig") as source:
+        reader = csv.DictReader(source)
+        fields = list(enumerate(reader.fieldnames, 13))
+        for index, field in fields:
+            sheet.cell(top, index, field)
+        addresses = []
+        for row, record in enumerate(reader, top + 1):
+            refs = {}
+            for index, field in fields:
+                text = record[field]
+                try:
+                    value = float(text)
+                except ValueError:
+                    value = text
+                refs[field] = sheet.cell(row, index, value).coordinate
+            addresses.append(refs)
+    return addresses
+
+
+def formulas(sheet, letter, entries):
+    for row, expression in entries.items():
+        sheet[f"{letter}{row}"] = f"={expression}"
+
+
+def dcf(sheet, assumptions, forecast, shift, periods, enterprise):
+    for period, raw in enumerate(forecast, 1):
+        sheet.cell(5, period + 1, int(sheet[raw["year"]].value))
+    formulas(sheet, "B", {
+        31: f'IF(B48<={assumptions["growth"]},NA(),{enterprise})',
+        32: f'B31+{assumptions["cash"]}-{assumptions["debt"]}',
+        33: f'B32/{assumptions["shares"]}',
+        48: f'{assumptions["rate"]}+Controls!B{shift}',
+    })
+    for period in range(1, periods + 1):
+        formulas(sheet, column(period + 1), {49: f"1/(1+B48)^{period}"})
+
+
+(aa,) = inputs(alpha, "alpha_assumptions", 1)
+af = inputs(alpha, "alpha_forecast", 5)
+opening = inputs(alpha, "alpha_opening_losses", 13)
+dcf(alpha, aa, af, 3, 10, "SUM(B51:B53)")
+
+vintages = sorted(
+    (alpha[raw["origin_period"]].value, raw["expiry_period"], raw["amount"])
+    for raw in opening
+)
+vintages.extend(
+    (period, f'{period}+{aa["tax_loss_life"]}', f"MAX(0,-{column(period + 1)}7)")
+    for period in range(1, 6)
+)
+
+for period in range(1, 11):
+    letter, prior_letter = column(period + 1), column(period)
+    taxable = f"{letter}71"
+    limit = f'{taxable},{taxable}*Controls!B4'
+    formulas(alpha, letter, {
+        72: f'MAX(0,IF({period}>={aa["ownership_period"]},MIN({limit},Controls!B5),MIN({limit})))',
+    })
+    for index, (origin, expiry, addition) in enumerate(vintages):
+        expired, used, closing = 80 + index, 90 + index, 100 + index
+        prior = f"{prior_letter}{closing}" if period > 1 else addition if origin <= 0 else "0"
+        used_before = f"SUM({letter}90:{letter}{used - 1})" if index else "0"
+        new_loss = f"+{addition}" if period == origin else ""
+        formulas(alpha, letter, {
+            expired: f"IF({period}>{expiry},{prior},0)",
+            used: f"MIN({prior}-{letter}{expired},MAX(0,{letter}72-{used_before}))",
+            closing: f"{prior}-{letter}{expired}-{letter}{used}{new_loss}",
+        })
+    expired_total = f"SUM({letter}80:{letter}{79 + len(vintages)})"
+    used_total = f"SUM({letter}90:{letter}{89 + len(vintages)})"
+    if period <= 5:
+        raw = af[period - 1]
+        pretax_fcff = f'{letter}6+{raw["book_da"]}-{raw["capex"]}-{raw["nwc"]}'
+        formulas(alpha, letter, {
+            6: f'{raw["ebit"]}*Controls!B2',
+            7: f'{letter}6+{raw["book_da"]}-{raw["tax_dep"]}',
+            8: expired_total,
+            9: used_total,
+            10: f'{aa["tax"]}*MAX(0,{letter}7-{letter}9)',
+            11: f"SUM({letter}100:{letter}{99 + len(vintages)})",
+            12: f"{pretax_fcff}-{letter}10",
+            13: f'{aa["tax"]}*MAX(0,{letter}7)',
+            71: f"{letter}7",
+        })
+        if period == 5:
+            formulas(alpha, "B", {54: f"{pretax_fcff}-F13"})
+    else:
+        formulas(alpha, letter, {71: f'{prior_letter}71*(1+{aa["growth"]})'})
+        formulas(alpha, column(period - 4), {
+            60: f'{aa["tax"]}*{used_total}',
+            61: expired_total,
+        })
+
+growth = aa["growth"]
+formulas(alpha, "B", {
+    51: "SUMPRODUCT(B12:F12,B49:F49)",
+    52: f"IF(B48<={growth},NA(),B54*(1+{growth})/(B48-{growth})*F49)",
+    53: "SUMPRODUCT(B60:F60,G49:K49)",
+})
+
+(ba,) = inputs(beta, "beta_assumptions", 1)
+bf = inputs(beta, "beta_forecast", 5)
+dcf(beta, ba, bf, 7, 5, "B51+B52")
+
+for period, raw in enumerate(bf, 1):
+    letter, next_letter, prior = column(period + 1), column(period + 2), column(period)
+    last = period == len(bf)
+    entries = {}
+    for state, name in enumerate(("high", "low")):
+        operating, continuation, decision = 6 + state, 8 + state, 10 + state
+        flag, mass, offer = 12 + state, 14 + state, 20 + state
+        probability, survivor = 22 + state, 24 + state
+        high_prob = f"{letter}{probability}"
+        initial = ba["initial_high"]
+        entries.update({
+            operating: f'{raw[f"{name}_cf"]}*Controls!B6',
+            offer: f'{raw[f"{name}_offer"]}*Controls!B8',
+            probability: f'{raw[f"p_high_if_{name}"]}+Controls!B9',
+            continuation: (
+                f'IF(B48<={ba["growth"]},NA(),{ba[f"{name}_stable_cf"]}*Controls!B6/(B48-{ba["growth"]}))'
+                if last else
+                f"({high_prob}*({next_letter}6+{next_letter}10)"
+                f"+(1-{high_prob})*({next_letter}7+{next_letter}11))/(1+B48)"
+            ),
+            decision: f"MAX({letter}{offer},{letter}{continuation})",
+            flag: f"IF({letter}{offer}>{letter}{continuation},1,0)",
+            mass: (
+                (initial if state == 0 else f"1-{initial}") if period == 1 else
+                f"{prior}24*{prior}22+{prior}25*{prior}23" if state == 0 else
+                f"{prior}24*(1-{prior}22)+{prior}25*(1-{prior}23)"
+            ),
+            survivor: f"{letter}{mass}*(1-{letter}{flag})",
+        })
+    entries.update({
+        16: f"SUMPRODUCT({letter}6:{letter}7,{letter}14:{letter}15)",
+        17: f"SUMPRODUCT({letter}12:{letter}13,{letter}14:{letter}15,{letter}20:{letter}21)",
+        18: f"SUMPRODUCT({letter}24:{letter}25,{letter}8:{letter}9)" if last else "0",
+    })
+    formulas(beta, letter, entries)
+
+initial = ba["initial_high"]
+formulas(beta, "B", {
+    51: f"({initial}*B6+(1-{initial})*B7)*B49",
+    52: f"({initial}*B10+(1-{initial})*B11)*B49",
+    53: "+".join(f"SUMPRODUCT(B{row}:F{row},B49:F49)" for row in (16, 17, 18)),
+    54: "B53-B31",
+})
+
+(parent,) = inputs(results, "parent", 1)
+marks = inputs(results, "marks", 5)
+transitions = inputs(results, "transition", 10)
+transition_by_state = {results[raw["after_state"]].value: raw for raw in transitions}
+states = "BCDE"
+coupling = "Controls!B10"
+
+for key, row in zip(("initial", 1, 2, 3, 4), (81, 90, 91, 92, 93)):
+    raw = transition_by_state[key]
+    prob_alpha, prob_beta = raw["p_alpha_up"], raw["p_beta_up"]
+    lower = f"MAX(0,{prob_alpha}+{prob_beta}-1)"
+    upper = f"MIN({prob_alpha},{prob_beta})"
+    both = f"B{row}"
+    for letter, expression in zip(states, (
+        f"IF(OR({coupling}<0,{coupling}>1),NA(),{lower}+{coupling}*({upper}-{lower}))",
+        f"{prob_alpha}-{both}",
+        f"{prob_beta}-{both}",
+        f"1-{prob_alpha}-{prob_beta}+{both}",
+    )):
+        formulas(results, letter, {row: expression})
+
+for date, (mark_row, receipt_row, payout_row) in enumerate(((84, 82, 83), (86, 87, 88)), 1):
+    marks_row = marks[date - 1]
+    for letter, (alpha_move, beta_move) in zip(states, (
+        ("up", "up"), ("up", "down"), ("down", "up"), ("down", "down"),
+    )):
+        mark = f"{letter}{mark_row}"
+        receipt = f'{parent["participation"]}*MAX(0,{mark}-{parent[f"strike_{date}"]})'
+        payout = f'MAX(0,{parent[f"floor_{date}"]}-{mark})'
+        formulas(results, letter, {
+            mark_row: f'B27*{marks_row[f"alpha_{alpha_move}"]}+B28*{marks_row[f"beta_{beta_move}"]}',
+            receipt_row: f"MIN(B22,{receipt})" if date == 1 else receipt,
+            payout_row: f"MIN(B23,{payout})" if date == 1 else payout,
+        })
+
+for index, first in enumerate(states):
+    conditional, path, receipt, payout = 90 + index, 60 + index, 65 + index, 70 + index
+    for second in states:
+        formulas(results, second, {
+            path: f"{first}81*{second}{conditional}",
+            receipt: f"MIN(B22-{first}82,MAX(0,{second}87-{first}82))",
+            payout: f"MIN(B23-{first}83,{second}88)",
+        })
+    formulas(results, first, {
+        85: f"SUMPRODUCT(B{conditional}:E{conditional},B{receipt}:E{receipt})"
+            f"-SUMPRODUCT(B{conditional}:E{conditional},B{payout}:E{payout})",
+    })
+
+for pv_row, first_row, second_start in ((51, 82, 65), (52, 83, 70)):
+    first_terms = "+".join(
+        f"{letter}{first_row}*SUM(B{60 + index}:E{60 + index})"
+        for index, letter in enumerate(states)
+    )
+    second_terms = "+".join(
+        f"SUMPRODUCT(B{60 + index}:E{60 + index},B{second_start + index}:E{second_start + index})"
+        for index in range(4)
+    )
+    formulas(results, "B", {pv_row: f"({first_terms})/B20+({second_terms})/B21"})
+
+formulas(results, "B", {
+    20: f'1+{parent["first_rate"]}',
+    21: f'B20*(1+{parent["second_rate"]})',
+    22: f'{parent["receipt_cap"]}*Controls!B11',
+    23: f'{parent["payout_cap"]}*Controls!B11',
+    27: f'MAX(0,Alpha!B32)*{parent["stake_alpha"]}',
+    28: f'MAX(0,Beta!B32)*{parent["stake_beta"]}',
+    30: f'B34+{parent["cash"]}+B32-{parent["debt"]}',
+    31: "MAX(0,B30)",
+    32: "B51-B52",
+    33: f'B31/{parent["shares"]}',
+    34: "SUM(B27:B28)",
+    37: "B40/B20+B41/B21",
+    38: "B32-B37",
+    39: "SUM(B60:E63)",
+    40: "SUMPRODUCT(B81:E81,B82:E82)-SUMPRODUCT(B81:E81,B83:E83)",
+    41: "SUMPRODUCT(B81:E81,B85:E85)",
+})
+
+book.save("/app/output.xlsx")
+```

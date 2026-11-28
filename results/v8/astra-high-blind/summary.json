@@ -1,0 +1,26 @@
+{
+  "model": "gpt-6.2-astra",
+  "reasoning_effort": "high",
+  "tasks": 15,
+  "independent_completed_sessions": 15,
+  "submitted_workbooks": 15,
+  "graded_workbooks": 15,
+  "full_scores": 10,
+  "oracle_full_scores": 15,
+  "mean_score_100": 98.921342,
+  "mean_graded_score_100": 98.921342,
+  "mean_graded_raw_score_100": 98.921342,
+  "checkpoints_passed": 22198,
+  "checkpoints_total": 22430,
+  "candidate_pack_sha256": "bf396de9a24d5c51e71d8128dec3bd754092aaf25ad4879a7027cf6e21451183",
+  "jobs": [
+    "astra-v8-blind"
+  ],
+  "cli_usage": {
+    "cache_write_input_tokens": 0,
+    "cached_input_tokens": 17408,
+    "input_tokens": 172398,
+    "output_tokens": 55671,
+    "reasoning_output_tokens": 8800
+  }
+}

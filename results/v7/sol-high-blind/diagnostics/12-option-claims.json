@@ -1,0 +1,973 @@
+{
+  "status": "graded",
+  "reward": 0.96008547,
+  "raw_reward": 0.96008547,
+  "failures": [
+    {
+      "scenario": "base",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "base",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "base",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "base",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "base",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "base",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "base",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "base",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "base",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "base",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "base",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!B12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!B13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!C12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!C13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!D12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!D13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!E12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!E13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!F12",
+      "reason": "Incorrect result",
+      "metric": "High-state sell flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!F13",
+      "reason": "Incorrect result",
+      "metric": "Low-state sell flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "peer_beta",
+      "cell": "Beta!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 0,
+      "actual": false
+    }
+  ],
+  "groups": {
+    "operations": {
+      "passed": 44,
+      "total": 55
+    },
+    "cash_flow": {
+      "passed": 76,
+      "total": 76
+    },
+    "valuation": {
+      "passed": 64,
+      "total": 64
+    },
+    "alpha_moved": {
+      "passed": 184,
+      "total": 195
+    },
+    "beta_moved": {
+      "passed": 184,
+      "total": 195
+    },
+    "dual_shock": {
+      "passed": 184,
+      "total": 195
+    },
+    "risk_off": {
+      "passed": 184,
+      "total": 195
+    },
+    "risk_on": {
+      "passed": 184,
+      "total": 195
+    },
+    "lower_coupling": {
+      "passed": 184,
+      "total": 195
+    },
+    "upper_coupling": {
+      "passed": 184,
+      "total": 195
+    },
+    "tight_caps": {
+      "passed": 184,
+      "total": 195
+    },
+    "wide_caps": {
+      "passed": 184,
+      "total": 195
+    },
+    "invalid_alpha": {
+      "passed": 12,
+      "total": 12
+    },
+    "invalid_beta": {
+      "passed": 12,
+      "total": 12
+    },
+    "invalid_coupling": {
+      "passed": 16,
+      "total": 16
+    },
+    "audit_stakes": {
+      "passed": 86,
+      "total": 86
+    },
+    "audit_alternate": {
+      "passed": 4,
+      "total": 4
+    },
+    "peer_alpha": {
+      "passed": 3,
+      "total": 3
+    },
+    "peer_beta": {
+      "passed": 8,
+      "total": 9
+    }
+  }
+}

@@ -1,0 +1,472 @@
+{
+  "model": "gpt-6.2-sol",
+  "reasoning_effort": "high",
+  "tasks": 15,
+  "independent_completed_sessions": 15,
+  "submitted_workbooks": 14,
+  "graded_workbooks": 13,
+  "full_scores": 6,
+  "oracle_full_scores": 15,
+  "mean_score_100": 85.41434,
+  "mean_graded_score_100": 98.555007,
+  "mean_graded_raw_score_100": 98.555007,
+  "checkpoints_passed": 27525,
+  "checkpoints_total": 28069,
+  "candidate_pack_sha256": "76d39abc0fb2add692b8027dbc9bc80ce6a64d5993747970573e6eacdf293e66",
+  "jobs": [
+    "sol-v7-isolated-first",
+    "sol-v7-isolated-rest"
+  ],
+  "cli_usage": {
+    "cache_write_input_tokens": 0,
+    "cached_input_tokens": 69376,
+    "input_tokens": 213019,
+    "output_tokens": 106656,
+    "reasoning_output_tokens": 61694
+  },
+  "offline_diagnostic_replay": {
+    "libreoffice_version": "7.4.7.2",
+    "openpyxl_version": "3.1.5",
+    "affected_tasks": 9,
+    "all_tasks_full_after_replay": 15,
+    "mean_with_diagnostic_copies_100": 100.0,
+    "deduplicated_checkpoints": 32232,
+    "cases": [
+      {
+        "task": "01-apv-option",
+        "original_reward": 0.96828704,
+        "changes": [
+          {
+            "cell": "Beta!B12",
+            "from": "=--(B26>B8)",
+            "to": "=IF(B26>B8,1,0)"
+          },
+          {
+            "cell": "Beta!B13",
+            "from": "=--(B27>B9)",
+            "to": "=IF(B27>B9,1,0)"
+          },
+          {
+            "cell": "Beta!C12",
+            "from": "=--(C26>C8)",
+            "to": "=IF(C26>C8,1,0)"
+          },
+          {
+            "cell": "Beta!C13",
+            "from": "=--(C27>C9)",
+            "to": "=IF(C27>C9,1,0)"
+          },
+          {
+            "cell": "Beta!D12",
+            "from": "=--(D26>D8)",
+            "to": "=IF(D26>D8,1,0)"
+          },
+          {
+            "cell": "Beta!D13",
+            "from": "=--(D27>D9)",
+            "to": "=IF(D27>D9,1,0)"
+          },
+          {
+            "cell": "Beta!E12",
+            "from": "=--(E26>E8)",
+            "to": "=IF(E26>E8,1,0)"
+          },
+          {
+            "cell": "Beta!E13",
+            "from": "=--(E27>E9)",
+            "to": "=IF(E27>E9,1,0)"
+          },
+          {
+            "cell": "Beta!F12",
+            "from": "=--(F26>F8)",
+            "to": "=IF(F26>F8,1,0)"
+          },
+          {
+            "cell": "Beta!F13",
+            "from": "=--(F27>F9)",
+            "to": "=IF(F27>F9,1,0)"
+          }
+        ],
+        "original_workbook_sha256": "c569ca9d1d67a14cd5dd4e616f1250becf4def4a4096f395d6588dba1b253f77",
+        "replay_workbook_sha256": "8c175f77991fb856829acb950fb95a358c809f7c4f3b652f93c548eaee8f62af",
+        "replay_reward": 1.0,
+        "remaining_failures": 0
+      },
+      {
+        "task": "03-apv-claims",
+        "original_reward": 0.99380556,
+        "changes": [
+          {
+            "cell": "Beta!B55",
+            "from": "=--(B32>B36+B35*B37+Inputs!$F$17*MAX(0,B37-Inputs!$G$17)+Inputs!$H$17*MAX(0,B37-Inputs!$I$17)+Inputs!$J$17*MAX(0,B37-Inputs!$K$17))",
+            "to": "=IF(B32>B36+B35*B37+Inputs!$F$17*MAX(0,B37-Inputs!$G$17)+Inputs!$H$17*MAX(0,B37-Inputs!$I$17)+Inputs!$J$17*MAX(0,B37-Inputs!$K$17),1,0)"
+          }
+        ],
+        "original_workbook_sha256": "22955b62f67e47635c9fa78591a10a70bc7d81abdc942ab912f421074dacb3fe",
+        "replay_workbook_sha256": "2d206f523fe423766e1afd75bda912905734f653e1a3de1e7c7f7e25e12c784e",
+        "replay_reward": 1.0,
+        "remaining_failures": 0
+      },
+      {
+        "task": "04-apv-tax",
+        "original_reward": 0.0,
+        "changes": [
+          {
+            "cell": "Controls!B2",
+            "from": "=1",
+            "to": 1
+          },
+          {
+            "cell": "Controls!B3",
+            "from": "=0",
+            "to": 0
+          },
+          {
+            "cell": "Controls!B4",
+            "from": "=0.79",
+            "to": 0.79
+          },
+          {
+            "cell": "Controls!B5",
+            "from": "=12",
+            "to": 12
+          },
+          {
+            "cell": "Controls!B6",
+            "from": "=1",
+            "to": 1
+          },
+          {
+            "cell": "Controls!B7",
+            "from": "=0",
+            "to": 0
+          },
+          {
+            "cell": "Controls!B8",
+            "from": "=0.43",
+            "to": 0.43
+          },
+          {
+            "cell": "Controls!B9",
+            "from": "=4.5",
+            "to": 4.5
+          },
+          {
+            "cell": "Controls!B10",
+            "from": "=0.4783",
+            "to": 0.4783
+          },
+          {
+            "cell": "Controls!B11",
+            "from": "=1",
+            "to": 1
+          }
+        ],
+        "original_workbook_sha256": "b53f393a3fa60dd4a6bb0572fe5efd72a03ad775ca87dca13d8818bd6da69f02",
+        "replay_workbook_sha256": "0432182bd607808283524d8784e4086bfb883730670c610dc888b81563ea01d7",
+        "replay_reward": 1.0,
+        "remaining_failures": 0
+      },
+      {
+        "task": "05-option-fx",
+        "original_reward": 0.96850942,
+        "changes": [
+          {
+            "cell": "Alpha!B12",
+            "from": "=--(B19>B8)",
+            "to": "=IF(B19>B8,1,0)"
+          },
+          {
+            "cell": "Alpha!B13",
+            "from": "=--(B20>B9)",
+            "to": "=IF(B20>B9,1,0)"
+          },
+          {
+            "cell": "Alpha!C12",
+            "from": "=--(C19>C8)",
+            "to": "=IF(C19>C8,1,0)"
+          },
+          {
+            "cell": "Alpha!C13",
+            "from": "=--(C20>C9)",
+            "to": "=IF(C20>C9,1,0)"
+          },
+          {
+            "cell": "Alpha!D12",
+            "from": "=--(D19>D8)",
+            "to": "=IF(D19>D8,1,0)"
+          },
+          {
+            "cell": "Alpha!D13",
+            "from": "=--(D20>D9)",
+            "to": "=IF(D20>D9,1,0)"
+          },
+          {
+            "cell": "Alpha!E12",
+            "from": "=--(E19>E8)",
+            "to": "=IF(E19>E8,1,0)"
+          },
+          {
+            "cell": "Alpha!E13",
+            "from": "=--(E20>E9)",
+            "to": "=IF(E20>E9,1,0)"
+          },
+          {
+            "cell": "Alpha!F12",
+            "from": "=--(F19>F8)",
+            "to": "=IF(F19>F8,1,0)"
+          },
+          {
+            "cell": "Alpha!F13",
+            "from": "=--(F20>F9)",
+            "to": "=IF(F20>F9,1,0)"
+          }
+        ],
+        "original_workbook_sha256": "dc71a2d06b720421d54ff76d94298645f94200b8a06adbb41614d358245f0f5c",
+        "replay_workbook_sha256": "509d543521bb32acd349d05c0e395d37dfcdda48f3eed0c15cb6734747060f68",
+        "replay_reward": 1.0,
+        "remaining_failures": 0
+      },
+      {
+        "task": "06-option-claims",
+        "original_reward": 0.96008547,
+        "changes": [
+          {
+            "cell": "Alpha!B12",
+            "from": "=--(B20>B8)",
+            "to": "=IF(B20>B8,1,0)"
+          },
+          {
+            "cell": "Alpha!B13",
+            "from": "=--(B21>B9)",
+            "to": "=IF(B21>B9,1,0)"
+          },
+          {
+            "cell": "Alpha!C12",
+            "from": "=--(C20>C8)",
+            "to": "=IF(C20>C8,1,0)"
+          },
+          {
+            "cell": "Alpha!C13",
+            "from": "=--(C21>C9)",
+            "to": "=IF(C21>C9,1,0)"
+          },
+          {
+            "cell": "Alpha!D12",
+            "from": "=--(D20>D8)",
+            "to": "=IF(D20>D8,1,0)"
+          },
+          {
+            "cell": "Alpha!D13",
+            "from": "=--(D21>D9)",
+            "to": "=IF(D21>D9,1,0)"
+          },
+          {
+            "cell": "Alpha!E12",
+            "from": "=--(E20>E8)",
+            "to": "=IF(E20>E8,1,0)"
+          },
+          {
+            "cell": "Alpha!E13",
+            "from": "=--(E21>E9)",
+            "to": "=IF(E21>E9,1,0)"
+          },
+          {
+            "cell": "Alpha!F12",
+            "from": "=--(F20>F8)",
+            "to": "=IF(F20>F8,1,0)"
+          },
+          {
+            "cell": "Alpha!F13",
+            "from": "=--(F21>F9)",
+            "to": "=IF(F21>F9,1,0)"
+          },
+          {
+            "cell": "Beta!B55",
+            "from": "=--(E101*B33>B22)",
+            "to": "=IF(E101*B33>B22,1,0)"
+          }
+        ],
+        "original_workbook_sha256": "b2aa89d869f8ee6b6d69605224b5d3325925505fc3d92e3be0f38c6513199d91",
+        "replay_workbook_sha256": "242a9e76f6b6c1f1a4f2aba03b8483f428f85abd9be4d3aecf755e6822c2013a",
+        "replay_reward": 1.0,
+        "remaining_failures": 0
+      },
+      {
+        "task": "07-option-tax",
+        "original_reward": 0.96750215,
+        "changes": [
+          {
+            "cell": "Alpha!B12",
+            "from": "=--(B23>B8)",
+            "to": "=IF(B23>B8,1,0)"
+          },
+          {
+            "cell": "Alpha!B13",
+            "from": "=--(B24>B9)",
+            "to": "=IF(B24>B9,1,0)"
+          },
+          {
+            "cell": "Alpha!C12",
+            "from": "=--(C23>C8)",
+            "to": "=IF(C23>C8,1,0)"
+          },
+          {
+            "cell": "Alpha!C13",
+            "from": "=--(C24>C9)",
+            "to": "=IF(C24>C9,1,0)"
+          },
+          {
+            "cell": "Alpha!D12",
+            "from": "=--(D23>D8)",
+            "to": "=IF(D23>D8,1,0)"
+          },
+          {
+            "cell": "Alpha!D13",
+            "from": "=--(D24>D9)",
+            "to": "=IF(D24>D9,1,0)"
+          },
+          {
+            "cell": "Alpha!E12",
+            "from": "=--(E23>E8)",
+            "to": "=IF(E23>E8,1,0)"
+          },
+          {
+            "cell": "Alpha!E13",
+            "from": "=--(E24>E9)",
+            "to": "=IF(E24>E9,1,0)"
+          },
+          {
+            "cell": "Alpha!F12",
+            "from": "=--(F23>F8)",
+            "to": "=IF(F23>F8,1,0)"
+          },
+          {
+            "cell": "Alpha!F13",
+            "from": "=--(F24>F9)",
+            "to": "=IF(F24>F9,1,0)"
+          }
+        ],
+        "original_workbook_sha256": "f20524b601f09a5185ec81ea89b89c9a66365702b36a186cf578d1c4455454d1",
+        "replay_workbook_sha256": "96610bcd24e825fa418e2a06699347585ee7778a6a58453d3391b674e81ae4ea",
+        "replay_reward": 1.0,
+        "remaining_failures": 0
+      },
+      {
+        "task": "08-fx-claims",
+        "original_reward": 0.99387585,
+        "changes": [
+          {
+            "cell": "Beta!B55",
+            "from": "=--(B32>B22)",
+            "to": "=IF(B32>B22,1,0)"
+          }
+        ],
+        "original_workbook_sha256": "f9475f6dc42e3aad947c1c29436eeeaae53405470cd27474d16b8b72a6b99992",
+        "replay_workbook_sha256": "3bc7770eb8d4ba60510199621f94d8e16b5abe19957854c32fc3e328b9de80f6",
+        "replay_reward": 1.0,
+        "remaining_failures": 0
+      },
+      {
+        "task": "10-claims-tax",
+        "original_reward": 0.0,
+        "script_edit": {
+          "from": "read(\"beta_opening_losses.csv\")",
+          "to": "read(\"beta_opening_losses\")"
+        },
+        "reward_after_filename_only": 0.99369444,
+        "changes": [
+          {
+            "cell": "Alpha!B55",
+            "from": "=--(B32>B28)",
+            "to": "=IF(B32>B28,1,0)"
+          }
+        ],
+        "replay_workbook_sha256": "f442fb6723cfc1b1466f2361fa0779267cce82e9f6c74df8fbe14b8504abb259",
+        "replay_reward": 1.0,
+        "remaining_failures": 0
+      },
+      {
+        "task": "12-option-claims",
+        "original_reward": 0.96008547,
+        "changes": [
+          {
+            "cell": "Alpha!B12",
+            "from": "=--(B26>B8)",
+            "to": "=IF(B26>B8,1,0)"
+          },
+          {
+            "cell": "Alpha!B13",
+            "from": "=--(B27>B9)",
+            "to": "=IF(B27>B9,1,0)"
+          },
+          {
+            "cell": "Alpha!C12",
+            "from": "=--(C26>C8)",
+            "to": "=IF(C26>C8,1,0)"
+          },
+          {
+            "cell": "Alpha!C13",
+            "from": "=--(C27>C9)",
+            "to": "=IF(C27>C9,1,0)"
+          },
+          {
+            "cell": "Alpha!D12",
+            "from": "=--(D26>D8)",
+            "to": "=IF(D26>D8,1,0)"
+          },
+          {
+            "cell": "Alpha!D13",
+            "from": "=--(D27>D9)",
+            "to": "=IF(D27>D9,1,0)"
+          },
+          {
+            "cell": "Alpha!E12",
+            "from": "=--(E26>E8)",
+            "to": "=IF(E26>E8,1,0)"
+          },
+          {
+            "cell": "Alpha!E13",
+            "from": "=--(E27>E9)",
+            "to": "=IF(E27>E9,1,0)"
+          },
+          {
+            "cell": "Alpha!F12",
+            "from": "=--(F26>F8)",
+            "to": "=IF(F26>F8,1,0)"
+          },
+          {
+            "cell": "Alpha!F13",
+            "from": "=--(F27>F9)",
+            "to": "=IF(F27>F9,1,0)"
+          },
+          {
+            "cell": "Beta!B55",
+            "from": "=K24",
+            "to": "=IF(K24,1,0)"
+          }
+        ],
+        "original_workbook_sha256": "cfbf28f5853d84ea7f76718128e9deb4221c88e235aa63c52fa677b405f9e527",
+        "replay_workbook_sha256": "4363471ee4dbc09ae8379cf0e373481372ed5b6c4532e955c83f13db0b9dbad1",
+        "replay_reward": 1.0,
+        "remaining_failures": 0
+      }
+    ]
+  },
+  "cli_model_catalog_warnings": [
+    "06-option-claims",
+    "07-option-tax",
+    "08-fx-claims",
+    "10-claims-tax",
+    "13-fx-tax",
+    "15-tax-option"
+  ],
+  "harbor_version": "0.27.0",
+  "codex_cli_version": "0.169.0-alpha.11.1",
+  "verified_date_asia_shanghai": "2026-11-28",
+  "discarded_initial_attempt": {
+    "completed_but_excluded": 1,
+    "canceled_in_flight": 4,
+    "unsent_pending": 10
+  }
+}

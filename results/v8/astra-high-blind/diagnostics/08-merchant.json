@@ -1,0 +1,521 @@
+{
+  "status": "graded",
+  "reward": 0.96156163,
+  "raw_reward": 0.96156163,
+  "failures": [
+    {
+      "scenario": "base",
+      "cell": "Paths!E6",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "base",
+      "cell": "Paths!E7",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "base",
+      "cell": "Paths!E8",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "base",
+      "cell": "Paths!E9",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "base",
+      "cell": "Paths!E10",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "base",
+      "cell": "Paths!E11",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "base",
+      "cell": "Paths!E12",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "base",
+      "cell": "Paths!E13",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "earlier_notice",
+      "cell": "Paths!E6",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "earlier_notice",
+      "cell": "Paths!E7",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "earlier_notice",
+      "cell": "Paths!E8",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "earlier_notice",
+      "cell": "Paths!E9",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "earlier_notice",
+      "cell": "Paths!E10",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "earlier_notice",
+      "cell": "Paths!E11",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "earlier_notice",
+      "cell": "Paths!E12",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "earlier_notice",
+      "cell": "Paths!E13",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "interim_notice",
+      "cell": "Paths!E6",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "interim_notice",
+      "cell": "Paths!E7",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "interim_notice",
+      "cell": "Paths!E8",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "interim_notice",
+      "cell": "Paths!E9",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "interim_notice",
+      "cell": "Paths!E10",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "interim_notice",
+      "cell": "Paths!E11",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "interim_notice",
+      "cell": "Paths!E12",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "interim_notice",
+      "cell": "Paths!E13",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "restatement",
+      "cell": "Paths!E8",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "restatement",
+      "cell": "Paths!E9",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "restatement",
+      "cell": "Paths!E10",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "restatement",
+      "cell": "Paths!E11",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "restatement",
+      "cell": "Paths!E12",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "restatement",
+      "cell": "Paths!E13",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "demand",
+      "cell": "Paths!E8",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "demand",
+      "cell": "Paths!E9",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "demand",
+      "cell": "Paths!E12",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "demand",
+      "cell": "Paths!E13",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "joint",
+      "cell": "Paths!E6",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "joint",
+      "cell": "Paths!E7",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "joint",
+      "cell": "Paths!E8",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "joint",
+      "cell": "Paths!E9",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "joint",
+      "cell": "Paths!E10",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "joint",
+      "cell": "Paths!E11",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "joint",
+      "cell": "Paths!E12",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "joint",
+      "cell": "Paths!E13",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "curve",
+      "cell": "Paths!E8",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "curve",
+      "cell": "Paths!E9",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "curve",
+      "cell": "Paths!E10",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "curve",
+      "cell": "Paths!E11",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "curve",
+      "cell": "Paths!E12",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "curve",
+      "cell": "Paths!E13",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "surrender",
+      "cell": "Paths!E6",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "surrender",
+      "cell": "Paths!E7",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "surrender",
+      "cell": "Paths!E8",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "surrender",
+      "cell": "Paths!E9",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "surrender",
+      "cell": "Paths!E10",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "surrender",
+      "cell": "Paths!E11",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "surrender",
+      "cell": "Paths!E12",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    },
+    {
+      "scenario": "surrender",
+      "cell": "Paths!E13",
+      "metric": "Renewed at third close",
+      "reason": "Incorrect result",
+      "expected": 0,
+      "actual": 1
+    }
+  ],
+  "groups": {
+    "evidence": {
+      "passed": 16,
+      "total": 16
+    },
+    "tax": {
+      "passed": 40,
+      "total": 40
+    },
+    "policy": {
+      "passed": 36,
+      "total": 44
+    },
+    "valuation": {
+      "passed": 8,
+      "total": 8
+    },
+    "operations": {
+      "passed": 55,
+      "total": 55
+    },
+    "earlier_notice": {
+      "passed": 155,
+      "total": 163
+    },
+    "interim_notice": {
+      "passed": 155,
+      "total": 163
+    },
+    "restatement": {
+      "passed": 157,
+      "total": 163
+    },
+    "demand": {
+      "passed": 159,
+      "total": 163
+    },
+    "joint": {
+      "passed": 155,
+      "total": 163
+    },
+    "curve": {
+      "passed": 157,
+      "total": 163
+    },
+    "surrender": {
+      "passed": 155,
+      "total": 163
+    },
+    "boundary_probability": {
+      "passed": 163,
+      "total": 163
+    },
+    "invalid_discount": {
+      "passed": 19,
+      "total": 19
+    },
+    "missing_authority": {
+      "passed": 19,
+      "total": 19
+    },
+    "independent_forward": {
+      "passed": 5,
+      "total": 5
+    }
+  }
+}

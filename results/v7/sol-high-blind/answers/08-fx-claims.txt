@@ -1,0 +1,217 @@
+```python
+import csv
+from pathlib import Path
+
+import xlsxwriter
+from xlsxwriter.utility import xl_rowcol_to_cell
+
+data = Path("/app/data")
+book = xlsxwriter.Workbook("/app/output.xlsx", {"in_memory": True})
+controls, alpha, beta, results, inputs = [
+    book.add_worksheet(name) for name in ("Controls", "Alpha", "Beta", "Results", "Inputs")
+]
+controls.write_column("B2", [1, 0, 1, 1, 1, 0, 1, 1, 0.3656, 1])
+years, states = "BCDEF", "BCDE"
+input_row = 0
+
+
+def load(name):
+    global input_row
+    records = []
+    with (data / f"{name}.csv").open(newline="", encoding="utf-8-sig") as source:
+        reader = csv.DictReader(source)
+        inputs.write(input_row, 0, name)
+        inputs.write_row(input_row + 1, 0, reader.fieldnames)
+        input_row += 2
+        for record in reader:
+            refs = {}
+            for col, (key, value) in enumerate(record.items()):
+                try:
+                    value = float(value)
+                except ValueError:
+                    pass
+                inputs.write(input_row, col, value)
+                refs[key] = f"Inputs!{xl_rowcol_to_cell(input_row, col, True, True)}"
+            records.append((record, refs))
+            input_row += 1
+    input_row += 1
+    return records
+
+
+def put(sheet, formulas):
+    for cell, formula in formulas.items():
+        sheet.write_formula(cell, "=" + formula)
+
+
+def column(sheet, col, start, formulas):
+    put(sheet, {f"{col}{row}": formula for row, formula in enumerate(formulas, start)})
+
+
+def control(row):
+    return f"Controls!$B${row}"
+
+
+def forecast(sheet, name):
+    for index, (record, refs) in enumerate(load(name)):
+        col = years[index]
+        sheet.write_number(f"{col}5", int(record["year"]))
+        yield col, years[index - 1] if index else None, refs
+
+
+def prior(col, row, initial="1"):
+    return f"{col}{row}" if col else initial
+
+
+def pv(cash_row, divisor_row):
+    return "+".join(f"{col}{cash_row}/{col}{divisor_row}" for col in years)
+
+
+_, assumptions = load("alpha_assumptions")[0]
+growth = assumptions["local_growth"]
+terminal_nwc = assumptions["terminal_nwc_cash"]
+for col, prev, row in forecast(alpha, "alpha_forecast"):
+    local_factor = f"(1+{row['local_rate']}+{control(3)})"
+    column(alpha, col, 6, [
+        f"{row['ebit']}*{control(2)}",
+        f"{col}6-MAX(0,{col}6)*{assumptions['operating_tax']}+{row['da']}-{row['capex']}-{row['nwc']}",
+        f"(1+{row['usd_inflation']})/(1+{row['local_inflation']})",
+        f"{prior(prev, 9, '$B$17')}*{col}8",
+        f"{prior(prev, 10)}*{local_factor}",
+        f"{prior(prev, 11)}*{local_factor}*{col}8",
+        f"{col}7*{col}9",
+        f"{row['lcu_notional']}*{control(5)}*({row['strike']}-{col}9)*(1-{assumptions['hedge_tax']})",
+        f"{prior(prev, 14)}*(1+{row['hedge_rate']})",
+    ])
+
+put(alpha, {
+    "B17": f"{assumptions['initial_spot']}*{control(4)}",
+    "B18": f"{assumptions['stable_local_rate']}+{control(3)}",
+    "B19": f"(1+{assumptions['stable_usd_inflation']})/(1+{assumptions['stable_local_inflation']})",
+    "B20": f"F7*(1+{growth})",
+    "B21": f"IF(B18<={growth},NA(),B20/(B18-{growth})-{terminal_nwc}/(1+B18))",
+    "B31": "B51+B52",
+    "B32": f"B31+B55+B17*({assumptions['local_cash']}-{assumptions['local_debt']})-{assumptions['usd_debt']}",
+    "B33": f"B32/{assumptions['shares']}",
+    "B51": pv(12, 11),
+    "B52": f"IF(B18<={growth},NA(),B58*(B20/(B57-B56)-{terminal_nwc}/(1+B57))/F11)",
+    "B53": f"B17*({pv(7, 10)}+B21/F10)",
+    "B54": "B31-B53",
+    "B55": pv(13, 14),
+    "B56": f"(1+{growth})*B19-1",
+    "B57": "(1+B18)*B19-1",
+    "B58": "F9*B19",
+})
+
+_, assumptions = load("beta_assumptions")[0]
+growth = assumptions["growth"]
+options = [(assumptions[f"count_{num}"], assumptions[f"strike_{num}"]) for num in range(1, 4)]
+for col, prev, row in forecast(beta, "beta_forecast"):
+    period = row["period_years"]
+    column(beta, col, 6, [
+        f"{row['ebit']}*{control(6)}",
+        f"MAX(0,{col}6)*{assumptions['tax']}",
+        f"{col}6-{col}7+{row['da']}-{row['capex']}-{row['nwc']}",
+        f"{prior(prev, 9, '0')}+{period}",
+        f"{prior(prev, 10)}*(1+{row['annual_rate']}+{control(7)})^{period}",
+    ])
+
+for mask in range(1 << len(options)):
+    active = [option for index, option in enumerate(options) if mask & (1 << index)]
+    slope = "+".join(["$B$18"] + [count for count, strike in active])
+    budget = "+".join(["$B$32"] + [f"{count}*{strike}" for count, strike in active])
+    put(beta, {
+        f"D{18 + mask}": f"IF({slope}>0,({budget}-$B$19)/({slope}),$B$32/$B$20)",
+        f"E{18 + mask}": f"({budget})/({slope}+$B$20)",
+    })
+
+threshold = "+".join(["B19", "B18*B21"] + [
+    f"{count}*MAX(0,B21-{strike})" for count, strike in options
+])
+put(beta, {
+    "B17": f"{assumptions['stable_rate']}+{control(7)}",
+    "B18": f"{assumptions['existing_shares']}*{control(8)}",
+    "B19": f"{assumptions['redemption']}*{control(9)}",
+    "B20": assumptions["convertible_shares"],
+    "B21": "B19/B20",
+    "B22": threshold,
+    "B31": "B51+B52",
+    "B32": f"MAX(0,B31+{assumptions['cash']}-{assumptions['senior_debt']})",
+    "B33": "IF(B32<=B19,0,MAX(0,MIN(D18:E25)))",
+    "B51": pv(8, 10),
+    "B52": f"IF(B17<={growth},NA(),F8*(1+{growth})/(B17-{growth})/F10)",
+    "B53": "B18*B33",
+    "B54": "IF(B55,B20*B33,MIN(B32,B19))",
+    "B55": "--(B32>B22)",
+    "B59": "B32-SUM(B53:B54,B56:B58)",
+})
+column(beta, "B", 56, [f"{count}*MAX(0,B33-{strike})" for count, strike in options])
+
+_, parent = load("parent")[0]
+marks = {int(record["year"]): refs for record, refs in load("marks")}
+transitions = {record["after_state"]: refs for record, refs in load("transition")}
+coupling = control(10)
+
+for state, row in zip(("initial", "1", "2", "3", "4"), (81, 75, 76, 77, 78)):
+    probs = transitions[state]
+    up_alpha, up_beta = probs["p_alpha_up"], probs["p_beta_up"]
+    lower = f"MAX(0,{up_alpha}+{up_beta}-1)"
+    upper = f"MIN({up_alpha},{up_beta})"
+    put(results, {
+        f"B{row}": f"IF(OR({coupling}<0,{coupling}>1),NA(),{lower}+{coupling}*({upper}-{lower}))",
+        f"C{row}": f"{up_alpha}-B{row}",
+        f"D{row}": f"{up_beta}-B{row}",
+        f"E{row}": f"1-{up_alpha}-{up_beta}+B{row}",
+    })
+
+for index, first in enumerate(states):
+    alpha_side = "alpha_up" if index < 2 else "alpha_down"
+    beta_side = "beta_up" if index % 2 == 0 else "beta_down"
+    for date, row in ((1, 84), (2, 86)):
+        put(results, {
+            f"{first}{row}": f"$B$27*{marks[date][alpha_side]}+$B$28*{marks[date][beta_side]}"
+        })
+    receipt = lambda date, row: f"{parent['participation']}*MAX(0,{first}{row}-{parent[f'strike_{date}']})"
+    payout = lambda date, row: f"MAX(0,{parent[f'floor_{date}']}-{first}{row})"
+    conditional, received, paid = 75 + index, 65 + index, 70 + index
+    put(results, {
+        f"{first}82": f"MIN($B$45,{receipt(1, 84)})",
+        f"{first}83": f"MIN($B$46,{payout(1, 84)})",
+        f"{first}85": f"SUMPRODUCT(B{conditional}:E{conditional},B{received}:E{received})"
+                      f"-SUMPRODUCT(B{conditional}:E{conditional},B{paid}:E{paid})",
+        f"{first}87": receipt(2, 86),
+        f"{first}88": payout(2, 86),
+    })
+    for second in states:
+        put(results, {
+            f"{second}{60 + index}": f"{first}81*{second}{conditional}",
+            f"{second}{received}": f"MIN(MAX(0,{second}87-{first}82),$B$45-{first}82)",
+            f"{second}{paid}": f"MIN({second}88,$B$46-{first}83)",
+        })
+
+for output, immediate, later in ((51, 82, 65), (52, 83, 70)):
+    first_pv = "+".join(
+        f"{col}{immediate}*SUM(B{60 + index}:E{60 + index})" for index, col in enumerate(states)
+    )
+    put(results, {f"B{output}": f"({first_pv})/B43+SUMPRODUCT(B60:E63,B{later}:E{later + 3})/B44"})
+
+put(results, {
+    "B27": f"MAX(0,Alpha!B32)*{parent['stake_alpha']}",
+    "B28": f"MAX(0,Beta!B53)*{parent['stake_beta']}",
+    "B30": f"B34+{parent['cash']}+B32-{parent['debt']}",
+    "B31": "MAX(0,B30)",
+    "B32": "B51-B52",
+    "B33": f"B31/{parent['shares']}",
+    "B34": "B27+B28",
+    "B37": "B40/B43+B41/B44",
+    "B38": "B32-B37",
+    "B39": "SUM(B60:E63)",
+    "B40": "SUMPRODUCT(B81:E81,B82:E82)-SUMPRODUCT(B81:E81,B83:E83)",
+    "B41": "SUMPRODUCT(B81:E81,B85:E85)",
+    "B43": f"1+{parent['first_rate']}",
+    "B44": f"B43*(1+{parent['second_rate']})",
+    "B45": f"{parent['receipt_cap']}*{control(11)}",
+    "B46": f"{parent['payout_cap']}*{control(11)}",
+})
+
+book.close()
+```

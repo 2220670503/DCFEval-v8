@@ -1,0 +1,213 @@
+```python
+import csv
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter as col
+
+data = Path("/app/data")
+book = Workbook()
+controls = book.active
+controls.title = "Controls"
+alpha, beta, results, inputs = (
+    book.create_sheet(name) for name in ("Alpha", "Beta", "Results", "Inputs")
+)
+
+
+def source(name):
+    top = inputs.max_row + 2
+    inputs.cell(top, 1, name)
+    with (data / f"{name}.csv").open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.DictReader(file)
+        for column, field in enumerate(reader.fieldnames, 1):
+            inputs.cell(top + 1, column, field)
+        records = []
+        for row, record in enumerate(reader, top + 2):
+            refs = {}
+            for column, (field, value) in enumerate(record.items(), 1):
+                try:
+                    value = float(value)
+                except ValueError:
+                    pass
+                inputs.cell(row, column, value)
+                refs[field] = f"Inputs!${col(column)}${row}"
+            records.append((record, refs))
+    return records
+
+
+def put(sheet, column, formulas):
+    for row, formula in formulas.items():
+        sheet[f"{column}{row}"] = "=" + formula
+
+
+control_specs = (
+    ("Alpha EBIT multiplier", 1),
+    ("Alpha operating rate shift", 0),
+    ("Alpha sweep fraction", 0.61),
+    ("Alpha opening disallowed interest", 9),
+    ("Beta EBIT multiplier", 1),
+    ("Beta operating rate shift", 0),
+    ("Beta spot multiplier", 1),
+    ("Beta hedge notional multiplier", 1),
+    ("Probability coupling", 0.4055),
+    ("Caps multiplier", 1),
+)
+for row, (label, value) in enumerate(control_specs, 2):
+    controls.cell(row, 1, label)
+    controls.cell(row, 2, value)
+
+a = source("alpha_assumptions")[0][1]
+alpha_forecast = source("alpha_forecast")
+for i, (record, f) in enumerate(alpha_forecast, 2):
+    c, prev = col(i), col(i - 1)
+    interest = "Controls!$B$5" if i == 2 else f"{prev}16"
+    available = f"({c}8+{interest})"
+    alpha[f"{c}5"] = int(record["year"])
+    put(alpha, c, {
+        6: f'{f["ebit"]}*Controls!$B$2',
+        7: a["opening_debt"] if i == 2 else f"{prev}14",
+        8: f'{c}7*{f["coupon"]}',
+        9: f'MIN(MAX(0,{c}6),{available},{f["cap"]}*MAX(0,{c}6+{f["da"]}))',
+        10: f'MAX(0,{c}6)*{a["tax"]}',
+        11: f'{c}6-{c}10+{f["da"]}-{f["capex"]}-{f["delta_nwc"]}',
+        12: f"{c}7" if i == 6 else f'MIN({f["mandatory"]},{c}7)',
+        13: f"MIN({c}7-{c}12,Controls!$B$4*MAX(0,{c}11+{c}15-{c}8-{c}12))",
+        14: f"{c}7-{c}12-{c}13",
+        15: f"{c}10-{c}17",
+        16: f"{available}-{c}9",
+        17: f'MAX(0,{c}6-{c}9)*{a["tax"]}',
+    })
+
+growth = a["growth"]
+put(alpha, "B", {
+    20: f'{a["unlevered_rate"]}+Controls!$B$3',
+    31: f"IF(B20<={growth},NA(),SUM(B51:B53))",
+    32: f'B31+{a["cash"]}-{a["opening_debt"]}',
+    33: f'B32/{a["shares"]}',
+    51: "NPV(B20,B11:F11)",
+    52: f"IF(B20<={growth},NA(),F11*(1+{growth})/(B20-{growth})/(1+B20)^5)",
+    53: f'NPV({a["shield_rate"]},B15:F15)',
+})
+
+b = source("beta_assumptions")[0][1]
+for i, (record, f) in enumerate(source("beta_forecast"), 2):
+    c, prev = col(i), col(i - 1)
+    prior_fx = "$B$20" if i == 2 else f"{prev}9"
+    local_factor = f'(1+{f["local_rate"]}+Controls!$B$7)'
+    local_divisor, usd_divisor, hedge_divisor = (
+        "1" if i == 2 else f"{prev}{row}" for row in (10, 11, 14)
+    )
+    beta[f"{c}5"] = int(record["year"])
+    put(beta, c, {
+        6: f'{f["ebit"]}*Controls!$B$6',
+        7: f'{c}6-MAX(0,{c}6)*{b["operating_tax"]}+{f["da"]}-{f["capex"]}-{f["nwc"]}',
+        8: f'(1+{f["usd_inflation"]})/(1+{f["local_inflation"]})',
+        9: f"{prior_fx}*{c}8",
+        10: f"{local_divisor}*{local_factor}",
+        11: f"{usd_divisor}*{local_factor}*{c}8",
+        12: f"{c}7*{c}9",
+        13: f'{f["lcu_notional"]}*Controls!$B$9*({f["strike"]}-{c}9)*(1-{b["hedge_tax"]})',
+        14: f'{hedge_divisor}*(1+{f["hedge_rate"]})',
+    })
+
+growth, nwc = b["local_growth"], b["terminal_nwc_cash"]
+invalid = f"B21<={growth}"
+stable_flow = f"F7*(1+{growth})"
+put(beta, "B", {
+    20: f'{b["initial_spot"]}*Controls!$B$8',
+    21: f'{b["stable_local_rate"]}+Controls!$B$7',
+    22: f'(1+{b["stable_usd_inflation"]})/(1+{b["stable_local_inflation"]})',
+    31: f"IF({invalid},NA(),B51+B52)",
+    32: f'B31+B55+({b["local_cash"]}-{b["local_debt"]})*B20-{b["usd_debt"]}',
+    33: f'B32/{b["shares"]}',
+    51: "SUMPRODUCT(B12:F12,1/B11:F11)",
+    52: f"IF({invalid},NA(),({stable_flow}*B58/(B57-B56)-{nwc}*B58/(1+B57))/F11)",
+    53: (
+        f"IF({invalid},NA(),B20*(SUMPRODUCT(B7:F7,1/B10:F10)"
+        f"+({stable_flow}/(B21-{growth})-{nwc}/(1+B21))/F10))"
+    ),
+    54: "B31-B53",
+    55: "SUMPRODUCT(B13:F13,1/B14:F14)",
+    56: f"(1+{growth})*B22-1",
+    57: "(1+B21)*B22-1",
+    58: "F9*B22",
+})
+
+parent = source("parent")[0][1]
+marks = {int(record["year"]): refs for record, refs in source("marks")}
+transition = {record["after_state"]: refs for record, refs in source("transition")}
+
+
+def probabilities(row, state):
+    p = transition[state]["p_alpha_up"]
+    q = transition[state]["p_beta_up"]
+    coupling = "Controls!$B$10"
+    low = f"MAX(0,{p}+{q}-1)"
+    intersection = f"{low}+{coupling}*(MIN({p},{q})-{low})"
+    values = (
+        f"IF(OR({coupling}<0,{coupling}>1),NA(),{intersection})",
+        f"{p}-B{row}",
+        f"{q}-B{row}",
+        f"1-{p}-{q}+B{row}",
+    )
+    for column, formula in enumerate(values, 2):
+        results.cell(row, column, "=" + formula)
+
+
+probabilities(81, "initial")
+for state in range(4):
+    probabilities(90 + state, str(state + 1))
+
+put(results, "B", {
+    27: f'MAX(0,Alpha!B32)*{parent["stake_alpha"]}',
+    28: f'MAX(0,Beta!B32)*{parent["stake_beta"]}',
+    30: f'B34+{parent["cash"]}+B32-{parent["debt"]}',
+    31: "MAX(0,B30)",
+    32: "B51-B52",
+    33: f'B31/{parent["shares"]}',
+    34: "SUM(B27:B28)",
+    37: "B40/B43+B41/B44",
+    38: "B32-B37",
+    39: "SUM(B60:E63)",
+    40: "SUMPRODUCT(B81:E81,B82:E82)-SUMPRODUCT(B81:E81,B83:E83)",
+    41: "SUMPRODUCT(B81:E81,B85:E85)",
+    43: f'1+{parent["first_rate"]}',
+    44: f'B43*(1+{parent["second_rate"]})',
+    45: f'{parent["receipt_cap"]}*Controls!$B$11',
+    46: f'{parent["payout_cap"]}*Controls!$B$11',
+    51: "SUM(B87:E87)",
+    52: "SUM(B88:E88)",
+})
+
+states = (("up", "up"), ("up", "down"), ("down", "up"), ("down", "down"))
+for state, (alpha_move, beta_move) in enumerate(states):
+    c = col(state + 2)
+    for date, row in ((1, 84), (2, 86)):
+        mark = marks[date]
+        put(results, c, {
+            row: f'$B$27*{mark[f"alpha_{alpha_move}"]}+$B$28*{mark[f"beta_{beta_move}"]}',
+        })
+
+    path = f"B{60 + state}:E{60 + state}"
+    receipt = f"B{65 + state}:E{65 + state}"
+    payout = f"B{70 + state}:E{70 + state}"
+    conditional = f"B{90 + state}:E{90 + state}"
+    put(results, c, {
+        75: f'{parent["participation"]}*MAX(0,{c}86-{parent["strike_2"]})',
+        76: f'MAX(0,{parent["floor_2"]}-{c}86)',
+        82: f'MIN($B$45,{parent["participation"]}*MAX(0,{c}84-{parent["strike_1"]}))',
+        83: f'MIN($B$46,MAX(0,{parent["floor_1"]}-{c}84))',
+        85: f"SUMPRODUCT({conditional},{receipt})-SUMPRODUCT({conditional},{payout})",
+        87: f"SUM({path})*{c}82/$B$43+SUMPRODUCT({path},{receipt})/$B$44",
+        88: f"SUM({path})*{c}83/$B$43+SUMPRODUCT({path},{payout})/$B$44",
+    })
+    for first in range(4):
+        d = col(first + 2)
+        put(results, c, {
+            60 + first: f"${d}$81*{c}{90 + first}",
+            65 + first: f"MIN($B$45-${d}$82,MAX(0,{c}$75-${d}$82))",
+            70 + first: f"MIN($B$46-${d}$83,{c}$76)",
+        })
+
+book.save("/app/output.xlsx")
+```

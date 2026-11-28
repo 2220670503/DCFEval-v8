@@ -1,0 +1,252 @@
+```python
+import csv
+import math
+import re
+from functools import lru_cache
+from pathlib import Path
+
+import xlsxwriter
+
+
+def read(name):
+    with Path("/app/data", name + ".csv").open(newline="") as source:
+        return [
+            {
+                k: v if k == "after_state" else int(v) if k == "year" else float(v)
+                for k, v in row.items()
+            }
+            for row in csv.DictReader(source)
+        ]
+
+
+def inputs(sheet, values, start=2):
+    refs = {}
+    for row, (key, value) in enumerate(values.items(), start):
+        sheet[f"H{row}"] = key
+        sheet[f"I{row}"] = value
+        refs[key] = f"$I${row}"
+    return refs
+
+
+def forecast(sheet, name):
+    for col, prev, (period, data) in zip(
+        "BCDEF", "ABCDE", enumerate(read(name), 1)
+    ):
+        sheet[f"{col}5"] = data["year"]
+        refs = {}
+        for row, key in enumerate((k for k in data if k != "year"), 20):
+            sheet[f"A{row}"] = key
+            sheet[f"{col}{row}"] = data[key]
+            refs[key] = f"{col}{row}"
+        yield col, prev, period, refs
+
+
+def formulas(sheet, col, rows):
+    sheet.update({f"{col}{row}": "=" + expr for row, expr in rows.items()})
+
+
+def total(terms):
+    return "SUM(" + ",".join(terms) + ")"
+
+
+def weighted(probabilities, amounts):
+    return total(f"{p}*({x})" for p, x in zip(probabilities, amounts))
+
+
+controls, alpha, beta, results = {}, {}, {}, {}
+sheets = dict(Controls=controls, Alpha=alpha, Beta=beta, Results=results)
+controls.update(zip((f"B{i}" for i in range(2, 12)),
+                    (1, 0, 1, 1, 1, 0, 0.79, 12, 0.3449, 1)))
+
+a = inputs(alpha, read("alpha_assumptions")[0])
+explicit = []
+for c, prev, period, f in forecast(alpha, "alpha_forecast"):
+    elapsed, divisor = ("0", "1") if period == 1 else (f"{prev}9", f"{prev}10")
+    formulas(alpha, c, {
+        6: f"{f['ebit']}*Controls!B2",
+        7: f"MAX(0,{c}6)*{a['tax']}",
+        8: f"{c}6-{c}7+{f['da']}-{f['capex']}-{f['nwc']}",
+        9: f"{elapsed}+{f['period_years']}",
+        10: f"{divisor}*(1+{f['annual_rate']}+Controls!B3)^{f['period_years']}",
+    })
+    explicit.append(f"{c}8/{c}10")
+
+conversion = a["convertible_shares"]
+candidates = []
+for mask in range(16):
+    converts = mask & 8
+    options = [j for j in range(1, 4) if mask & (1 << (j - 1))]
+    numerator = "B32" if converts else "B32-B45"
+    numerator += "".join(f"+{a[f'count_{j}']}*{a[f'strike_{j}']}" for j in options)
+    slope = "+".join(["B44"] + ([conversion] if converts else [])
+                     + [a[f"count_{j}"] for j in options])
+    row = 20 + mask
+    candidate = f"({numerator})/({slope})"
+    if mask == 0:
+        candidate = f"IF(B44>0,{numerator},B32)/IF(B44>0,B44,{conversion})"
+    formulas(alpha, "H", {row: candidate})
+    candidates.append(f"H{row}")
+
+valid = f"B46>{a['growth']}"
+formulas(alpha, "B", {
+    31: f"IF({valid},B51+B52,NA())",
+    32: f"MAX(0,B31+{a['cash']}-{a['senior_debt']})",
+    33: f"IF(B32<=B45,0,MAX(0,MIN({','.join(candidates)})))",
+    44: f"{a['existing_shares']}*Controls!B4",
+    45: f"{a['redemption']}*Controls!B5",
+    46: f"{a['stable_rate']}+Controls!B3",
+    51: total(explicit),
+    52: f"IF({valid},F8*(1+{a['growth']})/(B46-{a['growth']})/F10,NA())",
+    53: "B44*B33",
+    54: f"MIN(B32,MAX(B45,{conversion}*B33))",
+    55: f"IF({conversion}*B33>B45,1,0)",
+    59: "B32-SUM(B53,B54,B56,B57,B58)",
+    **{55 + j: f"{a[f'count_{j}']}*MAX(0,B33-{a[f'strike_{j}']})"
+       for j in range(1, 4)},
+})
+
+b = inputs(beta, read("beta_assumptions")[0])
+explicit, shields = [], []
+for c, prev, period, f in forecast(beta, "beta_forecast"):
+    opening = b["opening_debt"] if period == 1 else f"{prev}14"
+    carry = "Controls!B9" if period == 1 else f"{prev}16"
+    mandatory = f"{c}7" if period == 5 else f"MIN({c}7,{f['mandatory']})"
+    formulas(beta, c, {
+        6: f"{f['ebit']}*Controls!B6",
+        7: opening,
+        8: f"{c}7*{f['coupon']}",
+        9: f"MIN(MAX(0,{c}6),{c}8+{carry},{f['cap']}*MAX(0,{c}6+{f['da']}))",
+        10: f"MAX(0,{c}6)*{b['tax']}",
+        11: f"{c}6-{c}10+{f['da']}-{f['capex']}-{f['delta_nwc']}",
+        12: mandatory,
+        13: f"MIN({c}7-{c}12,Controls!B8*MAX(0,{c}11+{c}15-{c}8-{c}12))",
+        14: f"{c}7-{c}12-{c}13",
+        15: f"{c}10-{c}17",
+        16: f"{c}8+{carry}-{c}9",
+        17: f"MAX(0,{c}6-{c}9)*{b['tax']}",
+    })
+    explicit.append(f"{c}11/(1+B44)^{period}")
+    shields.append(f"{c}15/(1+{b['shield_rate']})^{period}")
+
+valid = f"B44>{b['growth']}"
+formulas(beta, "B", {
+    31: f"IF({valid},B51+B52+B53,NA())",
+    32: f"B31+{b['cash']}-{b['opening_debt']}",
+    33: f"B32/{b['shares']}",
+    44: f"{b['unlevered_rate']}+Controls!B7",
+    51: total(explicit),
+    52: f"IF({valid},F11*(1+{b['growth']})/(B44-{b['growth']})/(1+B44)^5,NA())",
+    53: total(shields),
+})
+
+p = inputs(results, read("parent")[0])
+marks = {m["year"]: inputs(results, m, 20 + (m["year"] - 1) * 5)
+         for m in read("marks")}
+transition = {row["after_state"]: row for row in read("transition")}
+states = "BCDE"
+for row, state in enumerate(("initial", "1", "2", "3", "4"), 90):
+    results[f"H{row}"] = state
+    results[f"I{row}"] = transition[state]["p_alpha_up"]
+    results[f"J{row}"] = transition[state]["p_beta_up"]
+    u, v = f"I{row}", f"J{row}"
+    intersection = f"B{row}"
+    lower = f"MAX(0,{u}+{v}-1)"
+    joint = f"{lower}+Controls!B10*(MIN({u},{v})-{lower})"
+    for c, expr in zip(states, (f"IF($B$48,{joint},NA())",
+                                f"{u}-{intersection}", f"{v}-{intersection}",
+                                f"1-{u}-{v}+{intersection}")):
+        formulas(results, c, {row: expr})
+
+for c, (alpha_move, beta_move) in zip(
+    states, (("up", "up"), ("up", "down"), ("down", "up"), ("down", "down"))
+):
+    for date, row in ((1, 84), (2, 86)):
+        m = marks[date]
+        mark = f"$B$27*{m['alpha_' + alpha_move]}+$B$28*{m['beta_' + beta_move]}"
+        formulas(results, c, {row: f"IF($B$48,{mark},NA())"})
+    formulas(results, c, {
+        81: f"{c}90",
+        82: f"MIN($B$46,{p['participation']}*MAX(0,{c}84-{p['strike_1']}))",
+        83: f"MIN($B$47,MAX(0,{p['floor_1']}-{c}84))",
+    })
+
+path_probs, receipt_pvs, payout_pvs = [], [], []
+for i, first in enumerate(states):
+    conditional, second_net = [], []
+    for second in states:
+        probability = f"{second}{60+i}"
+        receipt = f"{second}{65+i}"
+        payout = f"{second}{70+i}"
+        cond = f"{second}{91+i}"
+        gross = f"{p['participation']}*MAX(0,{second}86-{p['strike_2']})"
+        formulas(results, second, {
+            60+i: f"{first}81*{cond}",
+            65+i: f"MIN($B$46-{first}82,MAX(0,{gross}-{first}82))",
+            70+i: f"MIN($B$47-{first}83,MAX(0,{p['floor_2']}-{second}86))",
+        })
+        path_probs.append(probability)
+        receipt_pvs.append(f"{first}82/$B$44+{receipt}/$B$45")
+        payout_pvs.append(f"{first}83/$B$44+{payout}/$B$45")
+        conditional.append(cond)
+        second_net.append(f"{receipt}-{payout}")
+    formulas(results, first, {85: weighted(conditional, second_net)})
+
+first_probs = [f"{c}81" for c in states]
+formulas(results, "B", {
+    27: f"MAX(0,Alpha!B53)*{p['stake_alpha']}",
+    28: f"MAX(0,Beta!B32)*{p['stake_beta']}",
+    30: f"B34+{p['cash']}+B32-{p['debt']}",
+    31: "MAX(0,B30)",
+    32: "B51-B52",
+    33: f"B31/{p['shares']}",
+    34: "B27+B28",
+    37: "B40/B44+B41/B45",
+    38: "B32-B37",
+    39: total(path_probs),
+    40: weighted(first_probs, [f"{c}82-{c}83" for c in states]),
+    41: weighted(first_probs, [f"{c}85" for c in states]),
+    44: f"1+{p['first_rate']}",
+    45: f"B44*(1+{p['second_rate']})",
+    46: f"{p['receipt_cap']}*Controls!B11",
+    47: f"{p['payout_cap']}*Controls!B11",
+    48: "AND(Controls!B10>=0,Controls!B10<=1)",
+    51: weighted(path_probs, receipt_pvs),
+    52: weighted(path_probs, payout_pvs),
+})
+
+reference = re.compile(r"(?:(Controls|Alpha|Beta|Results)!)?(\$?[A-Z]{1,3}\$?\d+)\b")
+na = float("nan")
+
+
+def extrema(fn):
+    return lambda *args: na if any(math.isnan(arg) for arg in args) else fn(args)
+
+
+@lru_cache(None)
+def cached(sheet, address):
+    value = sheets[sheet][address]
+    if not isinstance(value, str) or not value.startswith("="):
+        return value
+    expr = reference.sub(
+        lambda m: f"cell({m[1] or sheet!r},{m[2].replace('$', '')!r})",
+        value[1:].replace("^", "**"),
+    )
+    return eval(expr, {"__builtins__": {}}, {
+        "cell": cached, "SUM": lambda *args: sum(args),
+        "MIN": extrema(min), "MAX": extrema(max),
+        "IF": lambda test, yes, no: yes if test else no,
+        "AND": lambda *args: all(args), "NA": lambda: na,
+    })
+
+
+with xlsxwriter.Workbook("/app/output.xlsx") as workbook:
+    for name, cells in sheets.items():
+        worksheet = workbook.add_worksheet(name)
+        for address, value in cells.items():
+            if isinstance(value, str) and value.startswith("="):
+                result = cached(name, address)
+                worksheet.write_formula(address, value, None,
+                                        result if math.isfinite(result) else "#N/A")
+            else:
+                worksheet.write(address, value)
+```

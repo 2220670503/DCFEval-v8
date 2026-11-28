@@ -1,0 +1,28 @@
+version = "1.0"
+
+[metadata]
+domain = "finance"
+category = "discounted-cash-flow"
+difficulty = "hard"
+
+benchmark_revision = 8
+seed = 85252
+
+[agent]
+timeout_sec = 1200
+network_mode = "no-network"
+
+[verifier]
+timeout_sec = 345
+environment_mode = "separate"
+network_mode = "no-network"
+
+[environment]
+build_timeout_sec = 900
+cpus = 2
+memory_mb = 3072
+storage_mb = 8192
+
+[[artifacts]]
+source = "/app/output.xlsx"
+destination = "output.xlsx"

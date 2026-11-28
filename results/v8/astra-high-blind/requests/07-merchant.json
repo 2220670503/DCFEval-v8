@@ -1,0 +1,28 @@
+{
+  "provider": "Codex CLI",
+  "requested_model": "gpt-6.2-astra",
+  "reasoning_effort": "high",
+  "task_prompt_sha256": "ee04d5fbce2db150c5496bc6115a77a55552f18a7dd7d07a1a702d7984acbe8f",
+  "mode": "one turn, empty directory, no tool use, CLI output budget",
+  "host_exam_answers_and_tests_blocked": true,
+  "candidate_container_csv_only_asserted": true,
+  "working_directory": "new empty temporary directory",
+  "fresh_cli_home_only_preseeded_with_authentication": true,
+  "shell_apps_memories_web_and_delegation_disabled": true,
+  "exit_code": 0,
+  "usage": {
+    "input_tokens": 9987,
+    "cached_input_tokens": 0,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3527,
+    "reasoning_output_tokens": 515
+  },
+  "tool_events": [],
+  "errors": [],
+  "cli_diagnostics": [
+    "Under-development features enabled: omit_skill_descriptions, skip_host_skill_discovery. Under-development features are incomplete and may behave unpredictably. To suppress this warning, set `suppress_unstable_features_warning = true` in <isolated-cli-home>/config.toml.",
+    "Model metadata for `gpt-6.2-astra` not found. Defaulting to fallback metadata; this can degrade performance and cause issues."
+  ],
+  "cli_stderr_on_failure": "",
+  "session_id_sha256": "f455332764ae4fc4043ab1a5195f1e584345e3369252088dcdcec42ef2856a74"
+}

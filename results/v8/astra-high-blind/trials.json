@@ -1,0 +1,362 @@
+[
+  {
+    "task": "01-handover",
+    "trial": "01-handover__X9ewY5b",
+    "task_checksum": "077f327bcc8e0726849222e63582bb87f7c4a6e053b66c2c9d4e250758bc6656",
+    "started_at": "2026-11-28T05:59:25.536630Z",
+    "finished_at": "2026-11-28T06:01:59.938755Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 119.53,
+    "verifier_seconds": 24.805,
+    "input_tokens": 9478,
+    "output_tokens": 3352,
+    "workbook_sha256": "d2deea301154e6f7263759116f5763ce2a7bf4815ed059e52c66f016fc65fbc3"
+  },
+  {
+    "task": "02-handover",
+    "trial": "02-handover__ZHjnevG",
+    "task_checksum": "0503f00a83a472ef2d459f6a7d474054418fd1cb56e4d480da4e631a717398a2",
+    "started_at": "2026-11-28T05:59:25.580030Z",
+    "finished_at": "2026-11-28T06:01:43.038214Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 103.155,
+    "verifier_seconds": 24.363,
+    "input_tokens": 15666,
+    "output_tokens": 3680,
+    "workbook_sha256": "fc5c7962103ebbf71deca7111dc18c98c076148b12556d20b094f50c15138891"
+  },
+  {
+    "task": "03-handover",
+    "trial": "03-handover__saJXSt8",
+    "task_checksum": "7cf1e44846df65275b3b794abca8dce9f4ba2efc6670ac62fbcf0d400aa258e1",
+    "started_at": "2026-11-28T05:59:25.590900Z",
+    "finished_at": "2026-11-28T06:01:45.511430Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 106.325,
+    "verifier_seconds": 24.277,
+    "input_tokens": 15673,
+    "output_tokens": 3998,
+    "workbook_sha256": "54812bfea7875b7ae522e87992909335b11b031d8705a9a5d1d9514a7e7f5e28"
+  },
+  {
+    "task": "04-handover",
+    "trial": "04-handover__rwmWBxX",
+    "task_checksum": "f7e6550b06f9f0454ef4f03092e68b537eedb71d2e5949a6ffa4082ed4216e21",
+    "started_at": "2026-11-28T05:59:25.601164Z",
+    "finished_at": "2026-11-28T06:01:37.136704Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 99.015,
+    "verifier_seconds": 23.083,
+    "input_tokens": 15675,
+    "output_tokens": 3712,
+    "workbook_sha256": "b3598c3ef2103f514fb946bca2b0976be2bebad59f4496d3551f42af713812e0"
+  },
+  {
+    "task": "05-handover",
+    "trial": "05-handover__YLHh2Ny",
+    "task_checksum": "3dc17d3be05431950c51c6e5eb0c33c4af41130a96746fb91b29d8890eb03438",
+    "started_at": "2026-11-28T06:01:37.163150Z",
+    "finished_at": "2026-11-28T06:03:49.478903Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 99.542,
+    "verifier_seconds": 22.782,
+    "input_tokens": 9475,
+    "output_tokens": 3355,
+    "workbook_sha256": "49ec777766beb5d2708fbed59fe0102bce187d4ae44aa65c32d34e9c0b04aab2"
+  },
+  {
+    "task": "06-merchant",
+    "trial": "06-merchant__kgU9k8u",
+    "task_checksum": "88554fd6d0e189b99bce1518c6f46563eb3bf915467a9e876548ce1fee9410da",
+    "started_at": "2026-11-28T06:01:43.102202Z",
+    "finished_at": "2026-11-28T06:04:12.881356Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.97114055,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 117.548,
+    "verifier_seconds": 21.711,
+    "input_tokens": 9987,
+    "output_tokens": 3289,
+    "workbook_sha256": "104119a5a6e2c43e0e2ba81a4942adcb19ab42ca2e3659908d52b6709b34664d"
+  },
+  {
+    "task": "07-merchant",
+    "trial": "07-merchant__E46gzuT",
+    "task_checksum": "3a36fdd0adbbaec9d019fbe8d28516c1975b072d8e2093edb2375fbcee9fbbb4",
+    "started_at": "2026-11-28T06:01:45.529168Z",
+    "finished_at": "2026-11-28T06:04:01.288590Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.97126325,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 104.61,
+    "verifier_seconds": 22.115,
+    "input_tokens": 9987,
+    "output_tokens": 3527,
+    "workbook_sha256": "9cbb350aa52be513786721928c4c9722ba597708d8c0a083d9ad3f66ab7a2898"
+  },
+  {
+    "task": "08-merchant",
+    "trial": "08-merchant__s5c6kwT",
+    "task_checksum": "0c83881a518f850ab20ef2c3e78e618375f40b069865491c29804bff05300317",
+    "started_at": "2026-11-28T06:01:59.971245Z",
+    "finished_at": "2026-11-28T06:04:08.333454Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.96156163,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 97.334,
+    "verifier_seconds": 22.101,
+    "input_tokens": 16165,
+    "output_tokens": 3311,
+    "workbook_sha256": "950778c66f542dc0fac7e5496f5faae08d4a6711a1377efe375677e6509da224"
+  },
+  {
+    "task": "09-merchant",
+    "trial": "09-merchant__fUJLUjz",
+    "task_checksum": "ad67c55e140671f760fa45b8be2ec84f1b5453feac405952904009e2e0f31649",
+    "started_at": "2026-11-28T06:03:49.502203Z",
+    "finished_at": "2026-11-28T06:06:31.428258Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.96297267,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 133.384,
+    "verifier_seconds": 19.931,
+    "input_tokens": 9974,
+    "output_tokens": 4080,
+    "workbook_sha256": "7ddf381191d68bca6e0df6ed97f73d5ff1234f6844c31e61dc659574301bff30"
+  },
+  {
+    "task": "10-merchant",
+    "trial": "10-merchant__GLGNQVJ",
+    "task_checksum": "ddab52b971859d11f0087bee48569126bc6652ad2d85a6042638474992d7b59a",
+    "started_at": "2026-11-28T06:04:01.314440Z",
+    "finished_at": "2026-11-28T06:06:50.010319Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.97126325,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 138.936,
+    "verifier_seconds": 20.802,
+    "input_tokens": 9983,
+    "output_tokens": 3519,
+    "workbook_sha256": "74a5d416ee06d72cf8087b077deb9f965fed9111bc36b6b92d87662f7e3b2e45"
+  },
+  {
+    "task": "11-renewal",
+    "trial": "11-renewal__LHQxUH7",
+    "task_checksum": "0f79fbd64a2f638441637077457f287caeb99fd1a48aeb8d83de882dca0775db",
+    "started_at": "2026-11-28T06:04:08.354732Z",
+    "finished_at": "2026-11-28T06:06:50.667183Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 130.742,
+    "verifier_seconds": 22.163,
+    "input_tokens": 10070,
+    "output_tokens": 3727,
+    "workbook_sha256": "cf56259999dc0b5ca5fc092fa97e5a4b0b2f77d631c9c734beb2b3c77ec8c6ac"
+  },
+  {
+    "task": "12-renewal",
+    "trial": "12-renewal__jPp4YyE",
+    "task_checksum": "322e81f79619f8b6b5a98126daa329a83e03e2d499e2e73962068fa64d2bd34c",
+    "started_at": "2026-11-28T06:04:12.903252Z",
+    "finished_at": "2026-11-28T06:07:03.335151Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 139.69,
+    "verifier_seconds": 22.378,
+    "input_tokens": 10047,
+    "output_tokens": 4437,
+    "workbook_sha256": "029f49caff3e422484464bc859508a921d85d891815aeacb4c44838cb833618f"
+  },
+  {
+    "task": "13-renewal",
+    "trial": "13-renewal__JkYWPou",
+    "task_checksum": "5df029d27f9e5d5c576ca07db0866b50c384d3f0513a5e933b6c2a555014c71e",
+    "started_at": "2026-11-28T06:06:31.451826Z",
+    "finished_at": "2026-11-28T06:08:43.387731Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 103.937,
+    "verifier_seconds": 20.2,
+    "input_tokens": 10076,
+    "output_tokens": 3797,
+    "workbook_sha256": "87f847e5cfe3240e81b6916efdebad9cbce29338123a258fe1627ca10effeeca"
+  },
+  {
+    "task": "14-renewal",
+    "trial": "14-renewal__RNMBSX7",
+    "task_checksum": "75260d820c5e6b7b5ca95c41ce26436a385c4159b930b238fd4680283c080384",
+    "started_at": "2026-11-28T06:06:50.028834Z",
+    "finished_at": "2026-11-28T06:09:11.623697Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 113.654,
+    "verifier_seconds": 19.21,
+    "input_tokens": 10069,
+    "output_tokens": 4250,
+    "workbook_sha256": "9d17d2a2433344af003818e29db6b6db86c95fec65a37600d674e1be80959c3b"
+  },
+  {
+    "task": "15-renewal",
+    "trial": "15-renewal__52huUij",
+    "task_checksum": "86fea0ac4688b61230981c087a862696d0ca13c08b273445d00d8be9a7c54dc6",
+    "started_at": "2026-11-28T06:06:50.683625Z",
+    "finished_at": "2026-11-28T06:08:58.485004Z",
+    "agent": {
+      "name": "v8-blind-astra-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-astra",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 99.759,
+    "verifier_seconds": 19.817,
+    "input_tokens": 10073,
+    "output_tokens": 3637,
+    "workbook_sha256": "d8c9aa3e4cbd4ae0b0c51cfe65197124ce90c3f29f3560f8e0bab7dd33d10131"
+  }
+]

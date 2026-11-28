@@ -1,0 +1,16 @@
+task,oracle_score_100,astra_score_100,raw_score_100,status,workbook,critical_failures,checkpoints_passed,checkpoints_total,exception_type,agent_seconds
+01-handover,100.0,100.0,100.0,graded,True,0,1466,1466,,119.53
+02-handover,100.0,100.0,100.0,graded,True,0,1466,1466,,103.155
+03-handover,100.0,100.0,100.0,graded,True,0,1466,1466,,106.325
+04-handover,100.0,100.0,100.0,graded,True,0,1466,1466,,99.015
+05-handover,100.0,100.0,100.0,graded,True,0,1466,1466,,99.542
+06-merchant,100.0,97.114055,97.114055,graded,True,0,1468,1510,,117.548
+07-merchant,100.0,97.126325,97.126325,graded,True,0,1468,1510,,104.61
+08-merchant,100.0,96.156163,96.156163,graded,True,0,1454,1510,,97.334
+09-merchant,100.0,96.297267,96.297267,graded,True,0,1460,1510,,133.384
+10-merchant,100.0,97.126325,97.126325,graded,True,0,1468,1510,,138.936
+11-renewal,100.0,100.0,100.0,graded,True,0,1510,1510,,130.742
+12-renewal,100.0,100.0,100.0,graded,True,0,1510,1510,,139.69
+13-renewal,100.0,100.0,100.0,graded,True,0,1510,1510,,103.937
+14-renewal,100.0,100.0,100.0,graded,True,0,1510,1510,,113.654
+15-renewal,100.0,100.0,100.0,graded,True,0,1510,1510,,99.759

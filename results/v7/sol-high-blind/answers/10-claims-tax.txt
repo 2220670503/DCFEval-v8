@@ -1,0 +1,251 @@
+```python
+from csv import DictReader
+from pathlib import Path
+
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
+
+
+def parse(value):
+    try:
+        return int(value)
+    except ValueError:
+        try:
+            return float(value)
+        except ValueError:
+            return value
+
+
+def read(name):
+    with (Path("/app/data") / f"{name}.csv").open(newline="") as source:
+        return [{key: parse(value) for key, value in row.items()}
+                for row in DictReader(source)]
+
+
+def inputs(sheet, name):
+    refs = {}
+    for row, (key, value) in enumerate(read(name)[0].items(), 6):
+        sheet.cell(row, 8, key)
+        sheet.cell(row, 9, value)
+        refs[key] = f"$I${row}"
+    return refs
+
+
+def forecast(sheet, name, fields):
+    for column, record in enumerate(read(name), 2):
+        sheet.cell(5, column, record["year"])
+        for row, key in enumerate(fields, 16):
+            sheet.cell(row, 1, key)
+            sheet.cell(row, column, record[key])
+
+
+def put(sheet, column, formulas):
+    for row, formula in formulas.items():
+        sheet[f"{column}{row}"] = "=" + formula
+
+
+book = Workbook()
+controls = book.active
+controls.title = "Controls"
+alpha = book.create_sheet("Alpha")
+beta = book.create_sheet("Beta")
+results = book.create_sheet("Results")
+book.calculation.calcMode = "auto"
+
+for row, (label, value) in enumerate(zip(
+    ("Alpha EBIT", "Alpha rate shift", "Alpha share count", "Alpha redemption",
+     "Beta EBIT", "Beta rate shift", "Beta loss fraction", "Beta ownership limit",
+     "Joint coupling", "Cap scale"),
+    (1, 0, 1, 1, 1, 0, 0.43, 4.5, 0.3446, 1),
+), 2):
+    controls.cell(row, 1, label)
+    controls.cell(row, 2, value)
+
+explicit = "BCDEF"
+alpha_input = inputs(alpha, "alpha_assumptions")
+forecast(alpha, "alpha_forecast", ("period_years", "ebit", "da", "capex", "nwc", "annual_rate"))
+for index, column in enumerate(explicit):
+    prior = explicit[index - 1]
+    factor = f"(1+{column}21+Controls!$B$3)^{column}16"
+    put(alpha, column, {
+        6: f"{column}17*Controls!$B$2",
+        7: f"MAX(0,{column}6)*{alpha_input['tax']}",
+        8: f"{column}6-{column}7+{column}18-{column}19-{column}20",
+        9: f"{prior}9+{column}16" if index else f"{column}16",
+        10: f"{prior}10*{factor}" if index else factor,
+    })
+
+options = [(alpha_input[f"count_{tranche}"], alpha_input[f"strike_{tranche}"])
+           for tranche in range(1, 4)]
+conversion = alpha_input["convertible_shares"]
+alpha_growth = alpha_input["growth"]
+threshold_options = "+".join(f"{count}*MAX(0,B27-{strike})" for count, strike in options)
+for mask in range(16):
+    numerator = ["$B$32"]
+    slope = ["$B$24"]
+    if mask & 8:
+        slope.append(conversion)
+    else:
+        numerator.append("-$B$25")
+    for index, (count, strike) in enumerate(options):
+        if mask & (1 << index):
+            numerator.append(f"+{count}*{strike}")
+            slope.append(count)
+    denominator = "+".join(slope)
+    put(alpha, "I", {
+        24 + mask: f'IF({denominator}>0,({"".join(numerator)})/({denominator}),"")'
+    })
+
+put(alpha, "B", {
+    24: f"{alpha_input['existing_shares']}*Controls!$B$4",
+    25: f"{alpha_input['redemption']}*Controls!$B$5",
+    26: f"{alpha_input['stable_rate']}+Controls!$B$3",
+    27: f"B25/{conversion}",
+    28: f"B24*B27+B25+{threshold_options}",
+    31: f"IF(B26<={alpha_growth},NA(),B51+B52)",
+    32: f"MAX(0,B31+{alpha_input['cash']}-{alpha_input['senior_debt']})",
+    33: f"IF(B26<={alpha_growth},NA(),IF(B32<=B25,0,MAX(0,MIN(I24:I39))))",
+    51: "SUMPRODUCT(B8:F8,1/(B10:F10))",
+    52: f"IF(B26<={alpha_growth},NA(),F8*(1+{alpha_growth})/(B26-{alpha_growth})/F10)",
+    53: "B24*B33",
+    54: f"IF(B55,{conversion}*B33,MIN(B32,B25))",
+    55: "--(B32>B28)",
+    59: "B32-B53-B54-SUM(B56:B58)",
+    **{row: f"{count}*MAX(0,B33-{strike})"
+       for row, (count, strike) in enumerate(options, 56)},
+})
+
+beta_input = inputs(beta, "beta_assumptions")
+beta_tax, beta_growth = beta_input["tax"], beta_input["growth"]
+forecast(beta, "beta_forecast", ("ebit", "book_da", "tax_dep", "capex", "nwc"))
+opening = sorted(read("beta_opening_losses.csv"), key=lambda record: record["origin_period"])
+vintages = [(record["origin_period"], record["expiry_period"], record["amount"])
+            for record in opening] + [(period, None, 0) for period in range(1, 6)]
+last = 89 + len(vintages)
+for row, (origin, expiry, amount) in enumerate(vintages, 90):
+    beta[f"M{row}"] = origin
+    beta[f"N{row}"] = expiry if expiry is not None else f"=M{row}+{beta_input['tax_loss_life']}"
+    beta[f"O{row}"] = amount
+
+for period, column in enumerate("BCDEFGHIJK", 1):
+    prior = "O" if period == 1 else get_column_letter(period)
+    income_limit = f"MAX(0,{column}65)*MAX(0,MIN(1,Controls!$B$8))"
+    beta[f"{column}64"] = period
+    put(beta, column, {
+        65: f"{column}7" if period <= 5 else f"{prior}65*(1+{beta_growth})",
+        66: f"IF({column}64>={beta_input['ownership_period']},"
+            f"MIN({income_limit},MAX(0,Controls!$B$9)),{income_limit})",
+        67: f"SUM({column}80:{column}{last-10})",
+        68: f'SUMIF($N$90:$N${last},"<"&{column}64,{prior}90:{prior}{last})',
+    })
+    for row in range(90, last + 1):
+        eligible, used = row - 20, row - 10
+        earlier = f"-SUM({column}80:{column}{used-1})" if row > 90 else ""
+        put(beta, column, {
+            eligible: f"IF({column}$64<=$N{row},{prior}{row},0)",
+            used: f"MIN({column}{eligible},MAX(0,{column}$66{earlier}))",
+            row: f"{column}{eligible}-{column}{used}+IF({column}$64=$M{row},MAX(0,-{column}$65),0)",
+        })
+    if period <= 5:
+        put(beta, column, {
+            6: f"{column}16*Controls!$B$6",
+            7: f"{column}6+{column}17-{column}18",
+            8: f"{column}68",
+            9: f"{column}67",
+            10: f"MAX(0,{column}7-{column}9)*{beta_tax}",
+            11: f"SUM({column}90:{column}{last})",
+            12: f"{column}6-{column}10+{column}17-{column}19-{column}20",
+            13: f"MAX(0,{column}7)*{beta_tax}",
+        })
+
+for column, later in zip(explicit, "GHIJK"):
+    put(beta, column, {60: f"{later}67*{beta_tax}", 61: f"{later}68"})
+put(beta, "B", {
+    24: f"{beta_input['rate']}+Controls!$B$7",
+    31: f"IF(B24<={beta_growth},NA(),B51+B52+B53)",
+    32: f"B31+{beta_input['cash']}-{beta_input['debt']}",
+    33: f"B32/{beta_input['shares']}",
+    51: "SUMPRODUCT(B12:F12,1/(1+B24)^(B64:F64))",
+    52: f"IF(B24<={beta_growth},NA(),B54*(1+{beta_growth})/(B24-{beta_growth})/(1+B24)^F64)",
+    53: "SUMPRODUCT(B60:F60,1/(1+B24)^(G64:K64))",
+    54: "F12+F10-F13",
+})
+
+parent = inputs(results, "parent")
+transition = {record["after_state"]: record for record in read("transition")}
+marks = {record["year"]: record for record in read("marks")}
+for start, keys, records in (
+    (22, ("after_state", "p_alpha_up", "p_beta_up"),
+     [transition[state] for state in ("initial", 1, 2, 3, 4)]),
+    (30, ("year", "alpha_up", "alpha_down", "beta_up", "beta_down"),
+     [marks[year] for year in (1, 2)]),
+):
+    for column, key in enumerate(keys, 8):
+        results.cell(start - 1, column, key)
+        for row, record in enumerate(records, start):
+            results.cell(row, column, record[key])
+
+put(results, "B", {
+    20: f"1+{parent['first_rate']}",
+    21: f"B20*(1+{parent['second_rate']})",
+    22: f"{parent['receipt_cap']}*Controls!$B$11",
+    23: f"{parent['payout_cap']}*Controls!$B$11",
+    24: "IF(AND(ISNUMBER(Controls!$B$10),Controls!$B$10>=0,Controls!$B$10<=1),0,NA())",
+    27: f"IFERROR(MAX(0,Alpha!B53)*{parent['stake_alpha']},NA())",
+    28: f"IFERROR(MAX(0,Beta!B32)*{parent['stake_beta']},NA())",
+    30: f"B34+{parent['cash']}+B32-{parent['debt']}",
+    31: "MAX(0,B30)",
+    32: "B51-B52",
+    33: f"B31/{parent['shares']}",
+    34: "B27+B28",
+    37: "B40/B20+B41/B21",
+    38: "B32-B37",
+    39: "SUM(B60:E63)",
+    40: "SUMPRODUCT(B81:E81,B82:E82-B83:E83)",
+    41: "SUMPRODUCT(B81:E81,B85:E85)",
+})
+
+for offset in range(5):
+    raw, row = 22 + offset, 90 + offset
+    prob_alpha, prob_beta = f"$I{raw}", f"$J{raw}"
+    low = f"MAX(0,{prob_alpha}+{prob_beta}-1)"
+    high = f"MIN({prob_alpha},{prob_beta})"
+    for column, probability in zip("BCDE", (
+        f"{low}+Controls!$B$10*({high}-{low})+$B$24",
+        f"{prob_alpha}-B{row}", f"{prob_beta}-B{row}", f"1-SUM(B{row}:D{row})",
+    )):
+        put(results, column, {row: probability})
+
+participation = parent["participation"]
+for state, first in enumerate("BCDE"):
+    alpha_mark = "I" if state < 2 else "J"
+    beta_mark = "K" if state % 2 == 0 else "L"
+    conditional = 91 + state
+    receipt, payout = 65 + state, 70 + state
+    put(results, first, {
+        81: f"{first}90",
+        82: f"MIN($B$22,{participation}*MAX(0,{first}84-{parent['strike_1']}))",
+        83: f"MIN($B$23,MAX(0,{parent['floor_1']}-{first}84))",
+        84: f"$B$27*${alpha_mark}$30+$B$28*${beta_mark}$30+$B$24",
+        85: f"SUMPRODUCT(B{conditional}:E{conditional},B{receipt}:E{receipt}-B{payout}:E{payout})",
+        86: f"$B$27*${alpha_mark}$31+$B$28*${beta_mark}$31+$B$24",
+        87: f"$B$22-{first}82",
+        88: f"$B$23-{first}83",
+    })
+    for second in "BCDE":
+        put(results, second, {
+            60 + state: f"${first}$81*{second}{conditional}",
+            receipt: f"MIN(${first}$87,MAX(0,{participation}*"
+                     f"MAX(0,{second}$86-{parent['strike_2']})-${first}$82))",
+            payout: f"MIN(${first}$88,MAX(0,{parent['floor_2']}-{second}$86))",
+        })
+
+for output, first_row, second_base in ((51, 82, 65), (52, 83, 70)):
+    put(results, "B", {output: "+".join(
+        f"SUMPRODUCT(B{60+state}:E{60+state},"
+        f"{column}{first_row}/$B$20+(B{second_base+state}:E{second_base+state})/$B$21)"
+        for state, column in enumerate("BCDE")
+    )})
+
+book.save("/app/output.xlsx")
+```

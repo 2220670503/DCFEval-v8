@@ -1,0 +1,27 @@
+{
+  "provider": "Codex CLI",
+  "requested_model": "gpt-6.2-astra",
+  "reasoning_effort": "high",
+  "task_prompt_sha256": "cbe99995d15bcef635fe14142febbda96a98b0a24f3416269c783384c3528768",
+  "mode": "one turn, empty directory, no tool use, CLI output budget",
+  "host_exam_answers_and_tests_blocked": true,
+  "candidate_container_csv_only_asserted": true,
+  "working_directory": "new empty temporary directory",
+  "fresh_cli_home_only_preseeded_with_authentication": true,
+  "shell_apps_memories_web_and_delegation_disabled": true,
+  "exit_code": 0,
+  "usage": {
+    "input_tokens": 15666,
+    "cached_input_tokens": 3968,
+    "cache_write_input_tokens": 0,
+    "output_tokens": 3680,
+    "reasoning_output_tokens": 679
+  },
+  "tool_events": [],
+  "errors": [],
+  "cli_diagnostics": [
+    "Under-development features enabled: omit_skill_descriptions, skip_host_skill_discovery. Under-development features are incomplete and may behave unpredictably. To suppress this warning, set `suppress_unstable_features_warning = true` in <isolated-cli-home>/config.toml."
+  ],
+  "cli_stderr_on_failure": "",
+  "session_id_sha256": "0dd21f20d3dcd0bcf83844923422e2fd31cec1feb4d94c02a1cae8b1c934e053"
+}

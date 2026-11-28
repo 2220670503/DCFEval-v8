@@ -1,0 +1,268 @@
+```python
+import csv
+
+import xlsxwriter
+from xlsxwriter.utility import xl_col_to_name as column, xl_rowcol_to_cell
+
+with xlsxwriter.Workbook("/app/output.xlsx", {"in_memory": True}) as workbook:
+    controls, alpha, beta, results, inputs = [
+        workbook.add_worksheet(name) for name in ("Controls", "Alpha", "Beta", "Results", "Inputs")
+    ]
+    input_row = 0
+
+    def load(name, key=None):
+        global input_row
+        with open(f"/app/data/{name}.csv", newline="", encoding="utf-8-sig") as source:
+            reader = csv.DictReader(source)
+            fields, records = reader.fieldnames, list(reader)
+        inputs.write(input_row, 0, name)
+        inputs.write_row(input_row + 1, 0, fields)
+        input_row += 2
+        refs = {}
+        for index, record in enumerate(records):
+            refs[record[key] if key else index] = {
+                field: "Inputs!" + xl_rowcol_to_cell(input_row, offset, True, True)
+                for offset, field in enumerate(fields)
+            }
+            inputs.write_row(input_row, 0, [
+                float(record[field]) if record[field] != "initial" else record[field]
+                for field in fields
+            ])
+            input_row += 1
+        input_row += 1
+        return refs
+
+    def formulas(sheet, letter, cells):
+        for row, expression in cells.items():
+            sheet.write_formula(f"{letter}{row}", "=" + expression)
+
+    def labels(sheet, row, text):
+        sheet.write_column(f"A{row}", text.split("|"))
+
+    aa = load("alpha_assumptions")[0]
+    af = load("alpha_forecast", "year")
+    ba = load("beta_assumptions")[0]
+    bf = load("beta_forecast", "year")
+    opening = load("beta_opening_losses", "origin_period")
+    parent = load("parent")[0]
+    marks = load("marks", "year")
+    transitions = load("transition", "after_state")
+
+    labels(controls, 2, "Alpha cash flow scale|Alpha rate shift|Alpha offer scale|Alpha probability shift|Beta EBIT scale|Beta rate shift|Beta loss offset fraction|Beta annual ownership limit|Joint coupling|Cap scale")
+    controls.write_column("B2", [1, 0, 1, 0, 1, 0, 0.43, 4.5, 0.3333, 1])
+
+    rate = "$B$20"
+
+    def valid(growth, expression):
+        return f"IF({rate}<={growth},NA(),{expression})"
+
+    for sheet, forecast, assumptions, shift, enterprise in (
+        (alpha, af, aa, 3, "SUM(B51:B52)"),
+        (beta, bf, ba, 7, "SUM(B51:B53)"),
+    ):
+        sheet.write_row("B5", [int(year) for year in forecast])
+        labels(sheet, 20, "Discount rate||Discount factor")
+        labels(sheet, 31, "Enterprise value|Common equity|Value per share")
+        formulas(sheet, "B", {
+            20: f"{assumptions['rate']}+Controls!$B${shift}",
+            31: valid(assumptions["growth"], enterprise),
+            32: f"B31+{assumptions['cash']}-{assumptions['debt']}",
+            33: f"B32/{assumptions['shares']}",
+        })
+
+    def mix(probability, high, low):
+        return f"{probability}*({high})+(1-{probability})*({low})"
+
+    def surviving(letter, state):
+        return f"{letter}{14 + state}*(1-{letter}{12 + state})"
+
+    labels(alpha, 6, "High FCFF|Low FCFF|High continuation|Low continuation|High decision|Low decision|High sell flag|Low sell flag|High entering mass|Low entering mass|Expected FCFF|Expected sale proceeds|Expected stable value")
+    labels(alpha, 23, "High offer|Low offer|P(high next | high)|P(high next | low)".replace(" | ", ", given "))
+    labels(alpha, 51, "First FCFF PV|First decision PV|Forward enterprise value|Forward less backward")
+    initial = aa["initial_high"]
+    for period, data in reversed(list(enumerate(af.values(), 1))):
+        letter, previous, following = map(column, (period, period - 1, period + 1))
+        cells = {22: f"1/(1+{rate})^{period}"}
+        for state, tag in enumerate(("high", "low")):
+            cashflow, continuation, decision, sell, mass, offer, probability = (
+                f"{letter}{row + state}" for row in (6, 8, 10, 12, 14, 23, 25)
+            )
+            step = mix(probability, f"{following}6+{following}10", f"{following}7+{following}11")
+            terminal = f"{aa[tag + '_stable_cf']}*Controls!$B$2/({rate}-{aa['growth']})"
+            incoming = (initial, f"1-{initial}")[state]
+            if period > 1:
+                terms = []
+                for prior_state in range(2):
+                    transition = f"{previous}{25 + prior_state}"
+                    weight = transition if state == 0 else f"(1-{transition})"
+                    terms.append(f"{surviving(previous, prior_state)}*{weight}")
+                incoming = "+".join(terms)
+            cells.update({
+                6 + state: f"{data[tag + '_cf']}*Controls!$B$2",
+                8 + state: valid(aa["growth"], terminal) if period == 5 else f"({step})/(1+{rate})",
+                10 + state: f"MAX({offer},{continuation})",
+                12 + state: f"--({offer}>{continuation})",
+                14 + state: incoming,
+                23 + state: f"{data[tag + '_offer']}*Controls!$B$4",
+                25 + state: f"{data['p_high_if_' + tag]}+Controls!$B$5",
+            })
+        cells.update({
+            16: "+".join(f"{letter}{14 + state}*{letter}{6 + state}" for state in range(2)),
+            17: "+".join(f"{letter}{14 + state}*{letter}{12 + state}*{letter}{23 + state}" for state in range(2)),
+            18: "+".join(f"{surviving(letter, state)}*{letter}{8 + state}" for state in range(2)) if period == 5 else "0",
+        })
+        formulas(alpha, letter, cells)
+    formulas(alpha, "B", {
+        51: f"({mix(initial, 'B6', 'B7')})*B22",
+        52: f"({mix(initial, 'B10', 'B11')})*B22",
+        53: "SUMPRODUCT(B22:F22,B16:F16+B17:F17+B18:F18)",
+        54: "B53-B31",
+    })
+
+    labels(beta, 6, "Adjusted EBIT|Pre-loss taxable income|Expired losses|FIFO deduction|Cash tax|Closing losses|Operating FCFF|Tax without losses")
+    labels(beta, 51, "Explicit flow PV|Normalized perpetuity PV|Post-forecast tax savings PV|Final FCFF without loss credit")
+    labels(beta, 60, "Post-forecast tax savings|Post-forecast expired losses")
+    labels(beta, 66, "Period|Pre-loss taxable income|Deduction allowance|Total expired|Total used|Total closing")
+    beta.write_row("M73", ["Origin period", "Expiry period", "Opening amount"])
+    vintages = [
+        tuple(opening[key][field] for field in ("origin_period", "expiry_period", "amount"))
+        for key in sorted(opening, key=int)
+    ]
+    for period in range(1, 6):
+        origin = f"${column(period)}$66"
+        vintages.append((origin, f"{origin}+{ba['tax_loss_life']}", "0"))
+    vintage_rows = [74 + 3 * index for index in range(len(vintages))]
+    for row, vintage in zip(vintage_rows, vintages):
+        labels(beta, row, "Vintage expired|Vintage used|Vintage closing")
+        for letter, expression in zip("MNO", vintage):
+            formulas(beta, letter, {row: expression})
+
+    tax = ba["tax"]
+    forecast = list(bf.values())
+    for period in range(1, 11):
+        letter, previous = column(period), column(period - 1)
+        time, taxable, allowance = (f"{letter}{row}" for row in (66, 67, 68))
+        positive = f"MAX(0,{taxable})"
+        cells = {
+            22: f"1/(1+{rate})^{time}",
+            66: "COLUMN()-1",
+            67: f"{letter}7" if period <= 5 else f"{previous}67*(1+{ba['growth']})",
+            68: f"MAX(0,MIN({positive}*MIN(1,Controls!$B$8),IF({time}>={ba['ownership_period']},Controls!$B$9,{positive})))",
+        }
+        used = []
+        for row in vintage_rows:
+            origin, expiry = f"$M${row}", f"$N${row}"
+            prior = f"$O${row}" if period == 1 else f"{previous}{row + 2}"
+            remaining = allowance + (f"-SUM({','.join(used)})" if used else "")
+            deduction = f"{letter}{row + 1}"
+            cells.update({
+                row: f"IF({time}>{expiry},{prior},0)",
+                row + 1: f"IF(AND({time}>{origin},{time}<={expiry}),MIN({prior},MAX(0,{remaining})),0)",
+                row + 2: f"{prior}-{letter}{row}-{deduction}+IF({time}={origin},MAX(0,-{taxable}),0)",
+            })
+            used.append(deduction)
+        for offset in range(3):
+            cells[69 + offset] = "SUM(" + ",".join(f"{letter}{row + offset}" for row in vintage_rows) + ")"
+        if period <= 5:
+            data = forecast[period - 1]
+            cells.update({
+                6: f"{data['ebit']}*Controls!$B$6",
+                7: f"{letter}6+{data['book_da']}-{data['tax_dep']}",
+                8: f"{letter}69",
+                9: f"{letter}70",
+                10: f"{tax}*MAX(0,{letter}7-{letter}9)",
+                11: f"{letter}71",
+                12: f"{letter}6+{data['book_da']}-{letter}10-{data['capex']}-{data['nwc']}",
+                13: f"{tax}*MAX(0,{letter}7)",
+            })
+        else:
+            formulas(beta, column(period - 5), {60: f"{letter}70*{tax}", 61: f"{letter}69"})
+        formulas(beta, letter, cells)
+    growth = ba["growth"]
+    formulas(beta, "B", {
+        51: "SUMPRODUCT(B12:F12,B22:F22)",
+        52: valid(growth, f"B54*(1+{growth})/({rate}-{growth})*F22"),
+        53: "SUMPRODUCT(B60:F60,G22:K22)",
+        54: "F12+F10-F13",
+    })
+
+    labels(results, 21, "Receipt cap|Payout cap|Date-1 discount factor|Date-2 discount factor")
+    labels(results, 27, "Alpha stake|Beta stake||Signed NAV|Common equity|Contract PV|Value per share|Total stakes")
+    labels(results, 37, "Conditional PV|Path less conditional PV|Path probability mass|Expected date-1 net|Expected date-2 net")
+    labels(results, 51, "Receipts PV|Payouts PV")
+    labels(results, 81, "Date-1 probability|Date-1 receipt|Date-1 payout|Date-1 mark|Conditional date-2 net|Date-2 mark|Gross date-2 receipt|Gross date-2 payout")
+    states = (("up", "up"), ("up", "down"), ("down", "up"), ("down", "down"))
+    names = ("Both up", "Alpha-only up", "Beta-only up", "Both down")
+    for row, title in ((59, "Path probability"), (64, "Date-2 receipt"), (69, "Date-2 payout"), (80, "State"), (89, "Conditional probability")):
+        results.write_row(f"A{row}", (title, *names))
+        if row != 80:
+            results.write_column(f"A{row + 1}", names)
+
+    coupling = "Controls!$B$10"
+    for key, data in transitions.items():
+        row = 81 if key == "initial" else 89 + int(key)
+        prob_a, prob_b = data["p_alpha_up"], data["p_beta_up"]
+        lower, upper = f"MAX(0,{prob_a}+{prob_b}-1)", f"MIN({prob_a},{prob_b})"
+        for letter, expression in zip("BCDE", (
+            f"IF(OR({coupling}<0,{coupling}>1),NA(),{lower}+{coupling}*({upper}-{lower}))",
+            f"{prob_a}-B{row}",
+            f"{prob_b}-B{row}",
+            f"1-B{row}-C{row}-D{row}",
+        )):
+            formulas(results, letter, {row: expression})
+
+    def gross(date, mark):
+        return (
+            f"{parent['participation']}*MAX(0,{mark}-{parent[f'strike_{date}']})",
+            f"MAX(0,{parent[f'floor_{date}']}-{mark})",
+        )
+
+    for index, (alpha_state, beta_state) in enumerate(states):
+        letter = column(index + 1)
+        first_receipt, first_payout = gross(1, f"{letter}84")
+        second_receipt, second_payout = gross(2, f"{letter}86")
+        cells = {
+            82: f"MIN($B$21,{first_receipt})",
+            83: f"MIN($B$22,{first_payout})",
+            85: f"SUMPRODUCT(B{90 + index}:E{90 + index},B{65 + index}:E{65 + index}-B{70 + index}:E{70 + index})",
+            87: second_receipt,
+            88: second_payout,
+        }
+        for date, row in ((1, 84), (2, 86)):
+            factors = marks[str(date)]
+            cells[row] = f"$B$27*{factors['alpha_' + alpha_state]}+$B$28*{factors['beta_' + beta_state]}"
+        formulas(results, letter, cells)
+        for second in "BCDE":
+            formulas(results, second, {
+                60 + index: f"{letter}81*{second}{90 + index}",
+                65 + index: f"MIN(MAX(0,$B$21-{letter}82),MAX(0,{second}87-{letter}82))",
+                70 + index: f"MIN(MAX(0,$B$22-{letter}83),{second}88)",
+            })
+
+    def path_pv(first_row, second_start):
+        return "+".join(
+            f"SUMPRODUCT(B{60 + index}:E{60 + index},{letter}{first_row}*$B$23+B{second_start + index}:E{second_start + index}*$B$24)"
+            for index, letter in enumerate("BCDE")
+        )
+
+    formulas(results, "B", {
+        21: f"{parent['receipt_cap']}*Controls!$B$11",
+        22: f"{parent['payout_cap']}*Controls!$B$11",
+        23: f"1/(1+{parent['first_rate']})",
+        24: f"B23/(1+{parent['second_rate']})",
+        27: f"MAX(0,Alpha!B32)*{parent['stake_alpha']}",
+        28: f"MAX(0,Beta!B32)*{parent['stake_beta']}",
+        30: f"B34+{parent['cash']}+B32-{parent['debt']}",
+        31: "MAX(0,B30)",
+        32: "B51-B52",
+        33: f"B31/{parent['shares']}",
+        34: "SUM(B27:B28)",
+        37: "B40*B23+B41*B24",
+        38: "B32-B37",
+        39: "SUM(B60:E63)",
+        40: "SUMPRODUCT(B81:E81,B82:E82-B83:E83)",
+        41: "SUMPRODUCT(B81:E81,B85:E85)",
+        51: path_pv(82, 65),
+        52: path_pv(83, 70),
+    })
+```

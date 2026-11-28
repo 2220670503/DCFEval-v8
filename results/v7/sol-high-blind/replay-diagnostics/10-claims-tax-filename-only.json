@@ -1,0 +1,173 @@
+{
+  "status": "graded",
+  "reward": 0.99369444,
+  "raw_reward": 0.99369444,
+  "failures": [
+    {
+      "scenario": "base",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "alpha_moved",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "beta_moved",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "dual_shock",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_off",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 0,
+      "actual": false
+    },
+    {
+      "scenario": "risk_on",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "lower_coupling",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "upper_coupling",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "tight_caps",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "wide_caps",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 1,
+      "actual": true
+    },
+    {
+      "scenario": "peer_alpha",
+      "cell": "Alpha!B55",
+      "reason": "Incorrect result",
+      "metric": "Convertible conversion flag",
+      "expected": 0,
+      "actual": false
+    }
+  ],
+  "groups": {
+    "operations": {
+      "passed": 39,
+      "total": 40
+    },
+    "cash_flow": {
+      "passed": 101,
+      "total": 101
+    },
+    "valuation": {
+      "passed": 39,
+      "total": 39
+    },
+    "alpha_moved": {
+      "passed": 179,
+      "total": 180
+    },
+    "beta_moved": {
+      "passed": 179,
+      "total": 180
+    },
+    "dual_shock": {
+      "passed": 179,
+      "total": 180
+    },
+    "risk_off": {
+      "passed": 179,
+      "total": 180
+    },
+    "risk_on": {
+      "passed": 179,
+      "total": 180
+    },
+    "lower_coupling": {
+      "passed": 179,
+      "total": 180
+    },
+    "upper_coupling": {
+      "passed": 179,
+      "total": 180
+    },
+    "tight_caps": {
+      "passed": 179,
+      "total": 180
+    },
+    "wide_caps": {
+      "passed": 179,
+      "total": 180
+    },
+    "invalid_alpha": {
+      "passed": 12,
+      "total": 12
+    },
+    "invalid_beta": {
+      "passed": 12,
+      "total": 12
+    },
+    "invalid_coupling": {
+      "passed": 16,
+      "total": 16
+    },
+    "audit_stakes": {
+      "passed": 86,
+      "total": 86
+    },
+    "audit_alternate": {
+      "passed": 4,
+      "total": 4
+    },
+    "peer_alpha": {
+      "passed": 8,
+      "total": 9
+    },
+    "peer_beta": {
+      "passed": 2,
+      "total": 2
+    }
+  }
+}

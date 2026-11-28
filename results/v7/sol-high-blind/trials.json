@@ -1,0 +1,361 @@
+[
+  {
+    "task": "01-apv-option",
+    "trial": "01-apv-option__zwuU99t",
+    "task_checksum": "3efffe7b4ccea2cb3b6ccd69518860d70728719b5aaf7e5fd233a35ed5286a17",
+    "started_at": "2026-11-28T02:24:28.413759Z",
+    "finished_at": "2026-11-28T02:27:39.297529Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.96828704,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 161.976,
+    "verifier_seconds": 20.932,
+    "input_tokens": 15924,
+    "output_tokens": 6641,
+    "workbook_sha256": "c569ca9d1d67a14cd5dd4e616f1250becf4def4a4096f395d6588dba1b253f77"
+  },
+  {
+    "task": "02-apv-fx",
+    "trial": "02-apv-fx__o7puWpH",
+    "task_checksum": "fab575d0e23e7e859f0111f055a4fd6d90db0da0a8087a814a3b5100e0a9aa18",
+    "started_at": "2026-11-28T02:26:53.428131Z",
+    "finished_at": "2026-11-28T02:30:04.089328Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 159.125,
+    "verifier_seconds": 22.176,
+    "input_tokens": 16182,
+    "output_tokens": 7118,
+    "workbook_sha256": "a76351f0c5901f85b5610992e1305e76ab872674e04795b0975c9a64e4cf0f01"
+  },
+  {
+    "task": "03-apv-claims",
+    "trial": "03-apv-claims__DTWMTHs",
+    "task_checksum": "9390af58b50b12ae465dcf21975ddc6853b1e4d8390e6a053b19134f245b0916",
+    "started_at": "2026-11-28T02:26:53.491220Z",
+    "finished_at": "2026-11-28T02:30:07.380625Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.99380556,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 162.745,
+    "verifier_seconds": 21.334,
+    "input_tokens": 15903,
+    "output_tokens": 7309,
+    "workbook_sha256": "22955b62f67e47635c9fa78591a10a70bc7d81abdc942ab912f421074dacb3fe"
+  },
+  {
+    "task": "04-apv-tax",
+    "trial": "04-apv-tax__CMSUinX",
+    "task_checksum": "d8c3ad4424e28e3d42d229eda3e7320d149daf53015c16ad38177149ce4ce3dd",
+    "started_at": "2026-11-28T02:26:53.503185Z",
+    "finished_at": "2026-11-28T02:29:54.704224Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 161.375,
+    "verifier_seconds": 10.589,
+    "input_tokens": 15919,
+    "output_tokens": 7188,
+    "workbook_sha256": "b53f393a3fa60dd4a6bb0572fe5efd72a03ad775ca87dca13d8818bd6da69f02"
+  },
+  {
+    "task": "05-option-fx",
+    "trial": "05-option-fx__FroDu5o",
+    "task_checksum": "754d4f033dabfbbe624803bcf1265f0f74d3fca1fda55c7d8ceec35071d6186c",
+    "started_at": "2026-11-28T02:26:53.516596Z",
+    "finished_at": "2026-11-28T02:30:26.241777Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.96850942,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 181.807,
+    "verifier_seconds": 21.474,
+    "input_tokens": 16219,
+    "output_tokens": 8207,
+    "workbook_sha256": "dc71a2d06b720421d54ff76d94298645f94200b8a06adbb41614d358245f0f5c"
+  },
+  {
+    "task": "06-option-claims",
+    "trial": "06-option-claims__i6QtFqn",
+    "task_checksum": "0d77bc978a0aa85d3a8a573a7d8ac157854fc5a50b3b6ebcf6d1874300484cf5",
+    "started_at": "2026-11-28T02:29:54.724410Z",
+    "finished_at": "2026-11-28T02:36:43.881750Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.96008547,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 375.106,
+    "verifier_seconds": 25.497,
+    "input_tokens": 12816,
+    "output_tokens": 6638,
+    "workbook_sha256": "b2aa89d869f8ee6b6d69605224b5d3325925505fc3d92e3be0f38c6513199d91"
+  },
+  {
+    "task": "07-option-tax",
+    "trial": "07-option-tax__Y2R9Jpx",
+    "task_checksum": "fbe0bc52bf22f44adb7b742dcf71d8735e6be0a9157ea1d4940508c33d5ecf03",
+    "started_at": "2026-11-28T02:30:04.109516Z",
+    "finished_at": "2026-11-28T02:36:56.027878Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.96750215,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 378.62,
+    "verifier_seconds": 23.956,
+    "input_tokens": 11788,
+    "output_tokens": 7062,
+    "workbook_sha256": "f20524b601f09a5185ec81ea89b89c9a66365702b36a186cf578d1c4455454d1"
+  },
+  {
+    "task": "08-fx-claims",
+    "trial": "08-fx-claims__f8RQLMN",
+    "task_checksum": "d778da5be1328d0e80805720f6f358b892673077f1d30f9d6f72faf151470a51",
+    "started_at": "2026-11-28T02:30:07.398300Z",
+    "finished_at": "2026-11-28T02:36:25.042476Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.99387585,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 346.04,
+    "verifier_seconds": 23.724,
+    "input_tokens": 12552,
+    "output_tokens": 5486,
+    "workbook_sha256": "f9475f6dc42e3aad947c1c29436eeeaae53405470cd27474d16b8b72a6b99992"
+  },
+  {
+    "task": "09-fx-tax",
+    "trial": "09-fx-tax__WoFddvG",
+    "task_checksum": "fc9f6554ddccc9da056760c1e8ad19b9bb15eea268d31208d92b895bbede9a21",
+    "started_at": "2026-11-28T02:30:26.262689Z",
+    "finished_at": "2026-11-28T02:36:40.374428Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 339.857,
+    "verifier_seconds": 25.803,
+    "input_tokens": 18286,
+    "output_tokens": 6587,
+    "workbook_sha256": "0f08a51f217bedef07b1b9ba6ab9a91f92e65732c6f4b81293f4b2a86d13bb3e"
+  },
+  {
+    "task": "10-claims-tax",
+    "trial": "10-claims-tax__79kGPVr",
+    "task_checksum": "10599072ef5a835312cfa045e83ef0eaae36373cace6ebe37ff10012327f9e48",
+    "started_at": "2026-11-28T02:36:25.063660Z",
+    "finished_at": "2026-11-28T02:40:05.340331Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.0,
+    "reward_valid": true,
+    "exception_type": "RuntimeError",
+    "agent_seconds": 199.586,
+    "verifier_seconds": 10.983,
+    "input_tokens": 9694,
+    "output_tokens": 8486
+  },
+  {
+    "task": "11-apv-fx",
+    "trial": "11-apv-fx__krpgSXa",
+    "task_checksum": "e74706449557220285eb4846405ee9f63a120ce0866f4ff18613f01b733ef63f",
+    "started_at": "2026-11-28T02:36:40.394919Z",
+    "finished_at": "2026-11-28T02:39:12.475980Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 121.685,
+    "verifier_seconds": 21.414,
+    "input_tokens": 16176,
+    "output_tokens": 5349,
+    "workbook_sha256": "f0e286013fc42a20d38edcd9dfa5eb94e8869caf959956c923f72c7c09af9961"
+  },
+  {
+    "task": "12-option-claims",
+    "trial": "12-option-claims__dGnWPmf",
+    "task_checksum": "0224e7d13e97131c74a5ba2adc347451a8c091d8e1255601cdc8ac7961425166",
+    "started_at": "2026-11-28T02:36:43.911211Z",
+    "finished_at": "2026-11-28T02:40:16.673890Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 0.96008547,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 181.234,
+    "verifier_seconds": 22.897,
+    "input_tokens": 15955,
+    "output_tokens": 7968,
+    "workbook_sha256": "cfbf28f5853d84ea7f76718128e9deb4221c88e235aa63c52fa677b405f9e527"
+  },
+  {
+    "task": "13-fx-tax",
+    "trial": "13-fx-tax__797ixqa",
+    "task_checksum": "e4ba75dd0b337b649a60f5977d4068125186fa77c07a2862893887ebb3ac7d45",
+    "started_at": "2026-11-28T02:36:56.046967Z",
+    "finished_at": "2026-11-28T02:40:32.988850Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 187.476,
+    "verifier_seconds": 21.169,
+    "input_tokens": 9975,
+    "output_tokens": 8174,
+    "workbook_sha256": "a5428f696aea1248910935b9c98f9732c9b83d3691d62bbe1da60a6452b15f00"
+  },
+  {
+    "task": "14-claims-apv",
+    "trial": "14-claims-apv__m49ekKZ",
+    "task_checksum": "21466c67df6c0e9367c38885c4ce9dff16dbcd19bd1de989f40264a0dcf6cf5a",
+    "started_at": "2026-11-28T02:39:12.497805Z",
+    "finished_at": "2026-11-28T02:42:37.679616Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 176.271,
+    "verifier_seconds": 20.672,
+    "input_tokens": 15901,
+    "output_tokens": 7741,
+    "workbook_sha256": "653c8c84f5db5fc55273ff1aa55e6e0b5afd51a4637694d1b9edcbeecfdc41be"
+  },
+  {
+    "task": "15-tax-option",
+    "trial": "15-tax-option__JQGmC7z",
+    "task_checksum": "43699f349c6b1117e590dd19bd612d6917f4fe196db66fb2416a4098f498af7a",
+    "started_at": "2026-11-28T02:40:05.365448Z",
+    "finished_at": "2026-11-28T02:43:17.089249Z",
+    "agent": {
+      "name": "blind-sol-one-shot",
+      "version": "1.0",
+      "model_info": {
+        "name": "gpt-6.2-sol",
+        "provider": "openai"
+      }
+    },
+    "verifier_environment_mode": "separate",
+    "reward": 1.0,
+    "reward_valid": true,
+    "exception_type": null,
+    "agent_seconds": 161.413,
+    "verifier_seconds": 21.793,
+    "input_tokens": 9729,
+    "output_tokens": 6702,
+    "workbook_sha256": "e5f112c29e56437c1e5eb89797f7c7829f453c1bf1bf9bcb81ddf107ad422a72"
+  }
+]

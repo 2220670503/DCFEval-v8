@@ -1,0 +1,72 @@
+{
+  "status": "graded",
+  "reward": 1.0,
+  "raw_reward": 1.0,
+  "failures": [],
+  "groups": {
+    "evidence": {
+      "passed": 12,
+      "total": 12
+    },
+    "tax": {
+      "passed": 40,
+      "total": 40
+    },
+    "policy": {
+      "passed": 44,
+      "total": 44
+    },
+    "valuation": {
+      "passed": 8,
+      "total": 8
+    },
+    "operations": {
+      "passed": 55,
+      "total": 55
+    },
+    "earlier_notice": {
+      "passed": 159,
+      "total": 159
+    },
+    "interim_notice": {
+      "passed": 159,
+      "total": 159
+    },
+    "restatement": {
+      "passed": 159,
+      "total": 159
+    },
+    "demand": {
+      "passed": 159,
+      "total": 159
+    },
+    "joint": {
+      "passed": 159,
+      "total": 159
+    },
+    "curve": {
+      "passed": 159,
+      "total": 159
+    },
+    "surrender": {
+      "passed": 159,
+      "total": 159
+    },
+    "boundary_probability": {
+      "passed": 159,
+      "total": 159
+    },
+    "invalid_discount": {
+      "passed": 15,
+      "total": 15
+    },
+    "missing_authority": {
+      "passed": 15,
+      "total": 15
+    },
+    "independent_forward": {
+      "passed": 5,
+      "total": 5
+    }
+  }
+}

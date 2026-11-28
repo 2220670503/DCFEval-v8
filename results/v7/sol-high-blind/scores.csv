@@ -1,0 +1,16 @@
+task,oracle_score_100,sol_score_100,raw_score_100,status,workbook,critical_failures,checkpoints_passed,checkpoints_total,exception_type,agent_seconds
+01-apv-option,100.0,96.828704,96.828704,graded,True,0,2273,2373,,161.976
+02-apv-fx,100.0,100.0,100.0,graded,True,0,2213,2213,,159.125
+03-apv-claims,100.0,99.380556,99.380556,graded,True,0,2018,2029,,162.745
+04-apv-tax,100.0,0.0,,invalid_submission,True,0,0,0,,161.375
+05-option-fx,100.0,96.850942,96.850942,graded,True,0,2176,2276,,181.807
+06-option-claims,100.0,96.008547,96.008547,graded,True,0,1981,2092,,375.106
+07-option-tax,100.0,96.750215,96.750215,graded,True,0,2185,2285,,378.62
+08-fx-claims,100.0,99.387585,99.387585,graded,True,0,1921,1932,,346.04
+09-fx-tax,100.0,100.0,100.0,graded,True,0,2125,2125,,339.857
+10-claims-tax,100.0,0.0,,invalid_submission,False,0,0,0,RuntimeError,199.586
+11-apv-fx,100.0,100.0,100.0,graded,True,0,2213,2213,,121.685
+12-option-claims,100.0,96.008547,96.008547,graded,True,0,1981,2092,,181.234
+13-fx-tax,100.0,100.0,100.0,graded,True,0,2125,2125,,187.476
+14-claims-apv,100.0,100.0,100.0,graded,True,0,2029,2029,,176.271
+15-tax-option,100.0,100.0,100.0,graded,True,0,2285,2285,,161.413

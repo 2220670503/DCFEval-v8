@@ -1,0 +1,221 @@
+```python
+import csv
+from pathlib import Path
+
+from openpyxl import Workbook
+
+DATA = Path("/app/data")
+PERIODS = "BCDEF"
+STATES = "BCDE"
+
+
+def number(value):
+    try:
+        return float(value)
+    except ValueError:
+        return value
+
+
+def read_csv(name):
+    with (DATA / f"{name}.csv").open(encoding="utf-8-sig", newline="") as file:
+        reader = csv.reader(file)
+        return next(reader), [[number(value) for value in row] for row in reader if row]
+
+
+def put(sheet, row, column, values):
+    for column, value in enumerate(values, column):
+        sheet.cell(row, column, value)
+
+
+def formulas(sheet, entries):
+    for address, expression in entries.items():
+        sheet[address] = "=" + expression
+
+
+def assumptions(sheet, name):
+    headers, (values,) = read_csv(name)
+    for row, pair in enumerate(zip(headers, values), 2):
+        put(sheet, row, 8, pair)
+
+
+def forecast(sheet, name):
+    headers, rows = read_csv(name)
+    for row, values in zip((5, *range(20, 27)), zip(headers, *rows)):
+        put(sheet, row, 1, values)
+
+
+def table(sheet, name, start):
+    headers, rows = read_csv(name)
+    for row, values in enumerate([headers, *rows], start):
+        put(sheet, row, 8, values)
+
+
+def pv(flow, discount_row=19):
+    terms = (f"({flow(c)})/{c}{discount_row}" for c in PERIODS)
+    return "SUM(" + ",".join(terms) + ")"
+
+
+book = Workbook()
+controls = book.active
+controls.title = "Controls"
+alpha, beta, results = (book.create_sheet(name) for name in ("Alpha", "Beta", "Results"))
+for row, pair in enumerate((
+    ("Alpha EBIT multiplier", 1),
+    ("Alpha rate shift", 0),
+    ("Alpha sweep fraction", 0.79),
+    ("Alpha opening disallowed interest", 12),
+    ("Beta operating cash flow multiplier", 1),
+    ("Beta rate shift", 0),
+    ("Beta sale offer multiplier", 1),
+    ("Beta probability shift", 0),
+    ("Joint probability coupling", 0.364),
+    ("Contract cap multiplier", 1),
+), 2):
+    put(controls, row, 1, pair)
+
+for sheet, name in ((alpha, "alpha"), (beta, "beta")):
+    assumptions(sheet, f"{name}_assumptions")
+    forecast(sheet, f"{name}_forecast")
+    for period, c in enumerate(PERIODS, 1):
+        sheet[f"{c}19"] = f"=(1+$I$10)^{period}"
+
+for i, c in enumerate(PERIODS):
+    previous = PERIODS[i - 1]
+    carry = "Controls!$B$5" if i == 0 else f"{previous}16"
+    available = f"{c}8+{carry}"
+    mandatory = f"{c}7" if i == len(PERIODS) - 1 else f"MIN({c}24,{c}7)"
+    formulas(alpha, {f"{c}{row}": expression for row, expression in {
+        6: f"{c}20*Controls!$B$2",
+        7: "$I$2" if i == 0 else f"{previous}14",
+        8: f"{c}7*{c}25",
+        9: f"MIN(MAX(0,{c}6),{available},{c}26*MAX(0,{c}6+{c}21))",
+        10: f"$I$3*MAX(0,{c}6)",
+        11: f"{c}6-{c}10+{c}21-{c}22-{c}23",
+        12: mandatory,
+        13: f"MIN({c}7-{c}12,Controls!$B$4*MAX(0,{c}11+{c}15-{c}8-{c}12))",
+        14: f"{c}7-{c}12-{c}13",
+        15: f"{c}10-{c}17",
+        16: f"{available}-{c}9",
+        17: f"$I$3*MAX(0,{c}6-{c}9)",
+        27: f"(1+$I$5)^{i + 1}",
+    }.items()})
+
+formulas(alpha, {
+    "I10": "I4+Controls!$B$3",
+    "B31": "SUM(B51:B53)",
+    "B32": "B31+I7-I2",
+    "B33": "B32/I8",
+    "B51": pv(lambda c: f"{c}11"),
+    "B52": "IF(I10<=I6,NA(),F11*(1+I6)/(I10-I6)/F19)",
+    "B53": pv(lambda c: f"{c}15", 27),
+})
+
+for i, c in enumerate(PERIODS):
+    previous = PERIODS[i - 1]
+    last = i == len(PERIODS) - 1
+    entries = {
+        14: "$I$2" if i == 0 else f"{previous}34*{previous}28+{previous}35*{previous}29",
+        15: "1-$I$2" if i == 0 else f"{previous}34*(1-{previous}28)+{previous}35*(1-{previous}29)",
+        16: f"{c}14*{c}6+{c}15*{c}7",
+        17: f"{c}14*{c}12*{c}26+{c}15*{c}13*{c}27",
+        18: f"{c}34*{c}8+{c}35*{c}9" if last else "0",
+    }
+    for state in range(2):
+        cf, continuation, decision, sell, mass, offer, probability, survive = (
+            f"{c}{row + state}" for row in (6, 8, 10, 12, 14, 26, 28, 34)
+        )
+        if last:
+            future = f"IF($I$10<=$I$6,NA(),$I${3 + state}*Controls!$B$6/($I$10-$I$6))"
+        else:
+            following = PERIODS[i + 1]
+            future = (
+                f"({probability}*({following}6+{following}10)"
+                f"+(1-{probability})*({following}7+{following}11))/(1+$I$10)"
+            )
+        formulas(beta, {
+            cf: f"{c}{20 + state}*Controls!$B$6",
+            continuation: future,
+            decision: f"MAX({offer},{continuation})",
+            sell: f"--({offer}>{continuation})",
+            offer: f"{c}{22 + state}*Controls!$B$8",
+            probability: f"{c}{24 + state}+Controls!$B$9",
+            survive: f"{mass}*(1-{sell})",
+        })
+    formulas(beta, {f"{c}{row}": expression for row, expression in entries.items()})
+
+formulas(beta, {
+    "I10": "I5+Controls!$B$7",
+    "B31": "B51+B52",
+    "B32": "B31+I7-I8",
+    "B33": "B32/I9",
+    "B51": "(I2*B6+(1-I2)*B7)/B19",
+    "B52": "(I2*B10+(1-I2)*B11)/B19",
+    "B53": pv(lambda c: f"SUM({c}16:{c}18)"),
+    "B54": "B53-B31",
+})
+
+assumptions(results, "parent")
+table(results, "marks", 18)
+table(results, "transition", 22)
+
+for source, row in enumerate((81, 91, 92, 93, 94), 23):
+    p, q = f"I{source}", f"J{source}"
+    lower = f"MAX(0,{p}+{q}-1)"
+    upper = f"MIN({p},{q})"
+    joint = f"B{row}"
+    put(results, row, 2, (
+        f"=IF($B$2,{lower}+Controls!$B$10*({upper}-{lower}),NA())",
+        f"={p}-{joint}",
+        f"={q}-{joint}",
+        f"=1-{p}-{q}+{joint}",
+    ))
+
+marks = (("I", "K"), ("I", "L"), ("J", "K"), ("J", "L"))
+for i, (c, (a, b)) in enumerate(zip(STATES, marks)):
+    path, receipt, payout, conditional = (row + i for row in (60, 65, 70, 91))
+    path_range = f"B{path}:E{path}"
+    receipt_range = f"B{receipt}:E{receipt}"
+    payout_range = f"B{payout}:E{payout}"
+    conditional_range = f"B{conditional}:E{conditional}"
+    formulas(results, {
+        f"{c}55": f"SUM({path_range})*{c}82/$B$3+SUMPRODUCT({path_range},{receipt_range})/$B$4",
+        f"{c}56": f"SUM({path_range})*{c}83/$B$3+SUMPRODUCT({path_range},{payout_range})/$B$4",
+        f"{c}82": f"MIN($B$5,$I$11*MAX(0,{c}84-$I$12))",
+        f"{c}83": f"MIN($B$6,MAX(0,$I$14-{c}84))",
+        f"{c}84": f"IF($B$2,$B$27*{a}19+$B$28*{b}19,NA())",
+        f"{c}85": f"SUMPRODUCT({conditional_range},{receipt_range})-SUMPRODUCT({conditional_range},{payout_range})",
+        f"{c}86": f"IF($B$2,$B$27*{a}20+$B$28*{b}20,NA())",
+        f"{c}87": f"$B$5-{c}82",
+        f"{c}88": f"$B$6-{c}83",
+    })
+    for d in STATES:
+        formulas(results, {
+            f"{d}{path}": f"{c}81*{d}{conditional}",
+            f"{d}{receipt}": f"MIN({c}87,MAX(0,$I$11*MAX(0,{d}86-$I$13)-{c}82))",
+            f"{d}{payout}": f"MIN({c}88,MAX(0,$I$15-{d}86))",
+        })
+
+formulas(results, {
+    "B2": "AND(Controls!$B$10>=0,Controls!$B$10<=1)",
+    "B3": "1+I7",
+    "B4": "B3*(1+I8)",
+    "B5": "I9*Controls!$B$11",
+    "B6": "I10*Controls!$B$11",
+    "B27": "MAX(0,Alpha!B32)*I2",
+    "B28": "MAX(0,Beta!B32)*I3",
+    "B30": "B34+I4+B32-I5",
+    "B31": "MAX(0,B30)",
+    "B32": "B51-B52",
+    "B33": "B31/I6",
+    "B34": "SUM(B27:B28)",
+    "B37": "B40/B3+B41/B4",
+    "B38": "B32-B37",
+    "B39": "SUM(B60:E63)",
+    "B40": "SUMPRODUCT(B81:E81,B82:E82)-SUMPRODUCT(B81:E81,B83:E83)",
+    "B41": "SUMPRODUCT(B81:E81,B85:E85)",
+    "B51": "SUM(B55:E55)",
+    "B52": "SUM(B56:E56)",
+})
+
+book.save("/app/output.xlsx")
+```

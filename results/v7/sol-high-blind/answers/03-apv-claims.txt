@@ -1,0 +1,187 @@
+```python
+import csv
+from itertools import product
+
+import xlsxwriter
+from xlsxwriter.utility import xl_rowcol_to_cell
+
+with xlsxwriter.Workbook("/app/output.xlsx") as workbook:
+    controls, alpha, beta, results, inputs = (
+        workbook.add_worksheet(name)
+        for name in ("Controls", "Alpha", "Beta", "Results", "Inputs")
+    )
+    periods = "BCDEF"
+    states = "BCDE"
+
+    def load(name, start, years=None):
+        with open(f"/app/data/{name}.csv", newline="") as source:
+            records = list(csv.DictReader(source))
+        inputs.write(start, 0, name)
+        inputs.write_row(start + 1, 0, list(records[0]))
+        for i, record in enumerate(records):
+            row = start + 2 + i
+            for col, (key, raw) in enumerate(record.items()):
+                value = raw if raw == "initial" else float(raw)
+                inputs.write(row, col, value)
+                if key == "year" and years is not None:
+                    years.write_number(4, i + 1, value)
+                record[key] = f"Inputs!{xl_rowcol_to_cell(row, col, True, True)}"
+        return records
+
+    def formulas(sheet, col, entries):
+        for row, expression in entries.items():
+            sheet.write_formula(f"{col}{row}", f"={expression}")
+
+    a, = load("alpha_assumptions", 0)
+    alpha_forecast = load("alpha_forecast", 5, alpha)
+    b, = load("beta_assumptions", 14)
+    beta_forecast = load("beta_forecast", 19, beta)
+    marks = load("marks", 28)
+    p, = load("parent", 34)
+    transitions = load("transition", 39)
+
+    control_values = (
+        ("Alpha EBIT multiplier", 1),
+        ("Alpha operating rate shift", 0),
+        ("Alpha cash sweep fraction", 0.43),
+        ("Alpha opening disallowed interest", 6),
+        ("Beta EBIT multiplier", 1),
+        ("Beta discount rate shift", 0),
+        ("Beta common share count multiplier", 1),
+        ("Beta redemption multiplier", 1),
+        ("Joint probability coupling", 0.5464),
+        ("Caps multiplier", 1),
+    )
+    for row, pair in enumerate(control_values, 1):
+        controls.write_row(row, 0, pair)
+    ctl = {row: f"Controls!$B${row}" for row in range(2, 12)}
+
+    for i, (col, f) in enumerate(zip(periods, alpha_forecast)):
+        previous = periods[i - 1]
+        available = f"({col}8+{ctl[5] if i == 0 else previous + '16'})"
+        mandatory = col + "7" if i == 4 else f"MIN({col}7,{f['mandatory']})"
+        formulas(alpha, col, {
+            6: f"{f['ebit']}*{ctl[2]}",
+            7: a["opening_debt"] if i == 0 else previous + "14",
+            8: f"{col}7*{f['coupon']}",
+            9: f"MIN(MAX(0,{col}6),{available},{f['cap']}*MAX(0,{col}6+{f['da']}))",
+            10: f"{a['tax']}*MAX(0,{col}6)",
+            11: f"{col}6-{col}10+{f['da']}-{f['capex']}-{f['delta_nwc']}",
+            12: mandatory,
+            13: f"MIN({col}7-{col}12,{ctl[4]}*MAX(0,{col}11+{col}15-{col}8-{col}12))",
+            14: f"{col}7-{col}12-{col}13",
+            15: f"{col}10-{col}17",
+            16: f"{available}-{col}9",
+            17: f"{a['tax']}*MAX(0,{col}6-{col}9)",
+            20: f"{col}11/(1+$B$35)^{i + 1}",
+            21: f"{col}15/(1+{a['shield_rate']})^{i + 1}",
+        })
+    formulas(alpha, "B", {
+        31: "SUM(B51:B53)",
+        32: f"B31+{a['cash']}-{a['opening_debt']}",
+        33: f"B32/{a['shares']}",
+        35: f"{a['unlevered_rate']}+{ctl[3]}",
+        51: "SUM(B20:F20)",
+        52: f"IF(B35<={a['growth']},NA(),F20*(1+{a['growth']})/(B35-{a['growth']}))",
+        53: "SUM(B21:F21)",
+    })
+
+    for i, (col, f) in enumerate(zip(periods, beta_forecast)):
+        previous = periods[i - 1]
+        factor = f"(1+{f['annual_rate']}+{ctl[7]})^{f['period_years']}"
+        formulas(beta, col, {
+            6: f"{f['ebit']}*{ctl[6]}",
+            7: f"{b['tax']}*MAX(0,{col}6)",
+            8: f"{col}6-{col}7+{f['da']}-{f['capex']}-{f['nwc']}",
+            9: f"{previous}9+{f['period_years']}" if i else f["period_years"],
+            10: f"{previous}10*{factor}" if i else factor,
+            20: f"{col}8/{col}10",
+        })
+
+    options = [(b[f"count_{i}"], b[f"strike_{i}"]) for i in range(1, 4)]
+    for row, (convert, *exercise) in enumerate(product((False, True), repeat=4), 36):
+        active = [option for option, used in zip(options, exercise) if used]
+        slope = ["$B$35"] + ([b["convertible_shares"]] if convert else [])
+        slope += [count for count, strike in active]
+        budget = ["$B$32" if convert else "$B$32-$B$36"]
+        budget += [f"{count}*{strike}" for count, strike in active]
+        formulas(beta, "C", {row: "+".join(slope)})
+        formulas(beta, "D", {row: f'IF(C{row}>0,({"+".join(budget)})/C{row},"")'})
+
+    cutoff = "+".join(
+        ["B36", "B35*B37"] + [f"{count}*MAX(0,B37-{strike})" for count, strike in options]
+    )
+    formulas(beta, "B", {
+        31: "B51+B52",
+        32: f"MAX(0,B31+{b['cash']}-{b['senior_debt']})",
+        33: f"IF(B38<={b['growth']},NA(),IF(B32<=B36,0,MIN(D36:D51)))",
+        35: f"{b['existing_shares']}*{ctl[8]}",
+        36: f"{b['redemption']}*{ctl[9]}",
+        37: f"B36/{b['convertible_shares']}",
+        38: f"{b['stable_rate']}+{ctl[7]}",
+        51: "SUM(B20:F20)",
+        52: f"IF(B38<={b['growth']},NA(),F20*(1+{b['growth']})/(B38-{b['growth']}))",
+        53: "B35*B33",
+        54: f"IF(B55,{b['convertible_shares']}*B33,MIN(B32,B36))",
+        55: f"--(B32>{cutoff})",
+        59: "B32-SUM(B53:B54,B56:B58)",
+    })
+    formulas(beta, "B", {
+        row: f"{count}*MAX(0,B33-{strike})"
+        for row, (count, strike) in enumerate(options, 56)
+    })
+
+    coupling = ctl[10]
+    for row, transition in zip((81, 90, 91, 92, 93), transitions):
+        pa, pb = transition["p_alpha_up"], transition["p_beta_up"]
+        low = f"MAX(0,{pa}+{pb}-1)"
+        both = f"IF(AND({coupling}>=0,{coupling}<=1),{low}+{coupling}*(MIN({pa},{pb})-{low}),NA())"
+        for col, expr in zip(states, (both, f"{pa}-B{row}", f"{pb}-B{row}", f"B{row}-({pa}+{pb}-1)")):
+            formulas(results, col, {row: expr})
+
+    for i, (col, (alpha_move, beta_move)) in enumerate(zip(states, product(("up", "down"), repeat=2))):
+        mark1, mark2 = (
+            f"$B$27*{m['alpha_' + alpha_move]}+$B$28*{m['beta_' + beta_move]}"
+            for m in marks
+        )
+        path, receipt, payout, conditional = 60 + i, 65 + i, 70 + i, 90 + i
+        formulas(results, col, {
+            76: f"SUM(B{path}:E{path})",
+            82: f"MIN($B$45,{p['participation']}*MAX(0,{col}84-{p['strike_1']}))",
+            83: f"MIN($B$46,MAX(0,{p['floor_1']}-{col}84))",
+            84: mark1,
+            85: f"SUMPRODUCT(B{conditional}:E{conditional},B{receipt}:E{receipt}-B{payout}:E{payout})",
+            86: mark2,
+            87: f"{p['participation']}*MAX(0,{col}86-{p['strike_2']})",
+            88: f"MAX(0,{p['floor_2']}-{col}86)",
+        })
+        for second in states:
+            formulas(results, second, {
+                path: f"{col}$81*{second}{conditional}",
+                receipt: f"MIN($B$45-{col}$82,MAX(0,{second}$87-{col}$82))",
+                payout: f"MIN($B$46-{col}$83,{second}$88)",
+            })
+
+    formulas(results, "B", {
+        27: f"{p['stake_alpha']}*MAX(0,Alpha!B32)",
+        28: f"{p['stake_beta']}*MAX(0,Beta!B53)",
+        30: f"B34+{p['cash']}+B32-{p['debt']}",
+        31: "MAX(0,B30)",
+        32: "B51-B52",
+        33: f"B31/{p['shares']}",
+        34: "SUM(B27:B28)",
+        37: "B40/B43+B41/B44",
+        38: "B32-B37",
+        39: "SUM(B60:E63)",
+        40: "SUMPRODUCT(B81:E81,B82:E82-B83:E83)",
+        41: "SUMPRODUCT(B81:E81,B85:E85)",
+        43: f"1+{p['first_rate']}",
+        44: f"B43*(1+{p['second_rate']})",
+        45: f"{p['receipt_cap']}*{ctl[11]}",
+        46: f"{p['payout_cap']}*{ctl[11]}",
+    })
+    for row, first, second in ((51, 82, 65), (52, 83, 70)):
+        formulas(results, "B", {
+            row: f"SUMPRODUCT(B76:E76,B{first}:E{first})/B43+SUMPRODUCT(B60:E63,B{second}:E{second + 3})/B44",
+        })
+```

@@ -1,0 +1,201 @@
+```python
+from csv import reader
+from types import SimpleNamespace
+
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
+
+
+def load(sheet, name, start, forecast=False):
+    with open(f"/app/data/{name}.csv", newline="", encoding="utf-8-sig") as file:
+        headers, *records = reader(file)
+    rows = [5 if forecast and key == "year" else start + i
+            for i, key in enumerate(headers)]
+    for key, row in zip(headers, rows):
+        sheet.cell(row, 1, key)
+    converters = {"year": int, "after_state": str}
+    references = []
+    for column, record in enumerate(records, 2):
+        fields = {}
+        for key, row, value in zip(headers, rows, record):
+            sheet.cell(row, column, converters.get(key, float)(value))
+            fields[key] = f"${get_column_letter(column)}${row}"
+        references.append(SimpleNamespace(**fields))
+    return references
+
+
+def write(sheet, column, formulas):
+    for row, formula in formulas.items():
+        sheet[f"{column}{row}"] = "=" + formula
+
+
+def mix(probability, high, low):
+    return f"{probability}*({high})+(1-{probability})*({low})"
+
+
+book = Workbook()
+controls = book.active
+controls.title = "Controls"
+alpha, beta, results = [book.create_sheet(name) for name in ("Alpha", "Beta", "Results")]
+for row, value in enumerate((1, 0, 1, 0, 1, 0, 1, 1, 0.586, 1), 2):
+    controls.cell(row, 2, value)
+
+a, = load(alpha, "alpha_assumptions", 60)
+alpha_forecast = load(alpha, "alpha_forecast", 70, forecast=True)
+alpha_rate = "$B$24"
+write(alpha, "B", {
+    24: f"{a.rate}+Controls!$B$3",
+    31: f"IF({alpha_rate}>{a.growth},B51+B52,NA())",
+    32: f"B31+{a.cash}-{a.debt}",
+    33: f"B32/{a.shares}",
+    51: f"({mix(a.initial_high, 'B6', 'B7')})/(1+{alpha_rate})",
+    52: f"({mix(a.initial_high, 'B10', 'B11')})/(1+{alpha_rate})",
+    53: "+".join(f"NPV({alpha_rate},B{row}:F{row})" for row in (16, 17, 18)),
+    54: "B53-B31",
+})
+for i, forecast in enumerate(alpha_forecast):
+    c = get_column_letter(i + 2)
+    next_c = get_column_letter(i + 3)
+    last = i == len(alpha_forecast) - 1
+    high_mass, low_mass = a.initial_high, f"1-{a.initial_high}"
+    if i:
+        prev = get_column_letter(i + 1)
+        high_survivors = f"{prev}14*(1-{prev}12)"
+        low_survivors = f"{prev}15*(1-{prev}13)"
+        high_mass = f"{high_survivors}*{prev}21+{low_survivors}*{prev}22"
+        low_mass = f"{high_survivors}*(1-{prev}21)+{low_survivors}*(1-{prev}22)"
+    write(alpha, c, {
+        14: high_mass,
+        15: low_mass,
+        16: f"SUMPRODUCT({c}6:{c}7,{c}14:{c}15)",
+        17: f"SUMPRODUCT({c}19:{c}20,{c}12:{c}13,{c}14:{c}15)",
+        18: f"{c}14*(1-{c}12)*{c}8+{c}15*(1-{c}13)*{c}9" if last else "0",
+    })
+    for offset, state in enumerate(("high", "low")):
+        continuation = f"{c}{8 + offset}"
+        offer = f"{c}{19 + offset}"
+        probability = f"{c}{21 + offset}"
+        stable_cf = getattr(a, f"{state}_stable_cf")
+        future = mix(probability, f"{next_c}6+{next_c}10", f"{next_c}7+{next_c}11")
+        write(alpha, c, {
+            6 + offset: f"{getattr(forecast, f'{state}_cf')}*Controls!$B$2",
+            8 + offset: (
+                f"IF({alpha_rate}>{a.growth},{stable_cf}*Controls!$B$2/({alpha_rate}-{a.growth}),NA())"
+                if last else f"({future})/(1+{alpha_rate})"
+            ),
+            10 + offset: f"MAX({offer},{continuation})",
+            12 + offset: f"--({offer}>{continuation})",
+            19 + offset: f"{getattr(forecast, f'{state}_offer')}*Controls!$B$4",
+            21 + offset: f"{getattr(forecast, f'p_high_if_{state}')}+Controls!$B$5",
+        })
+
+b, = load(beta, "beta_assumptions", 60)
+beta_forecast = load(beta, "beta_forecast", 75, forecast=True)
+spot, stable_rate, stable_ratio, stable_cf = ("$B$20", "$B$21", "$B$22", "$B$23")
+valid_beta = f"{stable_rate}>{b.local_growth}"
+write(beta, "B", {
+    20: f"{b.initial_spot}*Controls!$B$8",
+    21: f"{b.stable_local_rate}+Controls!$B$7",
+    22: f"(1+{b.stable_usd_inflation})/(1+{b.stable_local_inflation})",
+    23: f"F7*(1+{b.local_growth})",
+    31: f"IF({valid_beta},B51+B52,NA())",
+    32: f"B31+B55+({b.local_cash}-{b.local_debt})*{spot}-{b.usd_debt}",
+    33: f"B32/{b.shares}",
+    51: "SUMPRODUCT(B12:F12/B11:F11)",
+    52: f"IF({valid_beta},({stable_cf}*B58/(B57-B56)-{b.terminal_nwc_cash}*B58/(1+B57))/F11,NA())",
+    53: (
+        f"IF({valid_beta},{spot}*(SUMPRODUCT(B7:F7/B10:F10)"
+        f"+({stable_cf}/({stable_rate}-{b.local_growth})"
+        f"-{b.terminal_nwc_cash}/(1+{stable_rate}))/F10),NA())"
+    ),
+    54: "B31-B53",
+    55: "SUMPRODUCT(B13:F13/B14:F14)",
+    56: f"(1+{b.local_growth})*{stable_ratio}-1",
+    57: f"(1+{stable_rate})*{stable_ratio}-1",
+    58: f"F9*{stable_ratio}",
+})
+for i, f in enumerate(beta_forecast):
+    c, prev = get_column_letter(i + 2), get_column_letter(i + 1)
+    local_factor = f"(1+{f.local_rate}+Controls!$B$7)"
+    write(beta, c, {
+        6: f"{f.ebit}*Controls!$B$6",
+        7: f"{c}6-MAX(0,{c}6)*{b.operating_tax}+{f.da}-{f.capex}-{f.nwc}",
+        8: f"(1+{f.usd_inflation})/(1+{f.local_inflation})",
+        9: f"{prev + '9' if i else spot}*{c}8",
+        10: f"{prev + '10' if i else '1'}*{local_factor}",
+        11: f"{prev + '11' if i else '1'}*{local_factor}*{c}8",
+        12: f"{c}7*{c}9",
+        13: f"{f.lcu_notional}*Controls!$B$9*({f.strike}-{c}9)*(1-{b.hedge_tax})",
+        14: f"{prev + '14' if i else '1'}*(1+{f.hedge_rate})",
+    })
+
+p, = load(results, "parent", 100)
+marks = load(results, "marks", 116)
+transitions = load(results, "transition", 123)
+coupling = "Controls!$B$10"
+for i, t in enumerate(transitions):
+    row = 81 if i == 0 else 90 + i
+    x, y = t.p_alpha_up, t.p_beta_up
+    lower = f"MAX(0,{x}+{y}-1)"
+    joint = f"B{row}"
+    probabilities = (
+        f"IF(OR({coupling}<0,{coupling}>1),NA(),{lower}+{coupling}*(MIN({x},{y})-{lower}))",
+        f"{x}-{joint}",
+        f"{y}-{joint}",
+        f"1-({x}+{y})+{joint}",
+    )
+    for c, formula in zip("BCDE", probabilities):
+        write(results, c, {row: formula})
+
+write(results, "B", {
+    4: f"1+{p.first_rate}",
+    5: f"B4*(1+{p.second_rate})",
+    6: f"{p.receipt_cap}*Controls!$B$11",
+    7: f"{p.payout_cap}*Controls!$B$11",
+    27: f"MAX(0,Alpha!B32)*{p.stake_alpha}",
+    28: f"MAX(0,Beta!B32)*{p.stake_beta}",
+    30: f"B34+{p.cash}+B32-{p.debt}",
+    31: "MAX(0,B30)",
+    32: "B51-B52",
+    33: f"B31/{p.shares}",
+    34: "B27+B28",
+    37: "B40/B4+B41/B5",
+    38: "B32-B37",
+    39: "SUM(B60:E63)",
+    40: "SUMPRODUCT(B81:E81,B82:E82-B83:E83)",
+    41: "SUMPRODUCT(B81:E81,B85:E85)",
+})
+for output, first, second in ((51, 82, 65), (52, 83, 70)):
+    write(results, "B", {
+        output: (
+            f"SUMPRODUCT(B89:E89,B{first}:E{first})/B4"
+            f"+SUMPRODUCT(B60:E63,B{second}:E{second + 3})/B5"
+        )
+    })
+
+states = (("up", "up"), ("up", "down"), ("down", "up"), ("down", "down"))
+for i, (c, (alpha_state, beta_state)) in enumerate(zip("BCDE", states)):
+    mark_formulas = [
+        f"$B$27*{getattr(m, 'alpha_' + alpha_state)}+$B$28*{getattr(m, 'beta_' + beta_state)}"
+        for m in marks
+    ]
+    path, receipt, payout, conditional = 60 + i, 65 + i, 70 + i, 91 + i
+    write(results, c, {
+        82: f"MIN($B$6,{p.participation}*MAX(0,{c}84-{p.strike_1}))",
+        83: f"MIN($B$7,MAX(0,{p.floor_1}-{c}84))",
+        84: mark_formulas[0],
+        85: f"SUMPRODUCT(B{conditional}:E{conditional},B{receipt}:E{receipt}-B{payout}:E{payout})",
+        86: mark_formulas[1],
+        87: f"{p.participation}*MAX(0,{c}86-{p.strike_2})",
+        88: f"MAX(0,{p.floor_2}-{c}86)",
+        89: f"SUM(B{path}:E{path})",
+    })
+    for next_c in "BCDE":
+        write(results, next_c, {
+            path: f"{c}81*{next_c}{conditional}",
+            receipt: f"MIN(MAX(0,{next_c}87-{c}82),$B$6-{c}82)",
+            payout: f"MIN({next_c}88,$B$7-{c}83)",
+        })
+
+book.save("/app/output.xlsx")
+```

@@ -1,0 +1,520 @@
+{
+  "version": 8,
+  "checked_date": "2026-11-28",
+  "model_calls": 0,
+  "behavioral_coverage": {
+    "both_expansion_and_surrender_outcomes": 15,
+    "positive_information_value_at_base": 13,
+    "negative_signed_equity_in_a_scenario": 13,
+    "acquired_tax_lot_used_in_period_2": 15,
+    "first_local_tax_lot_used_in_period_3": 15,
+    "both_renewal_outcomes": 5
+  },
+  "oracle": {
+    "harbor": "0.27.0",
+    "tasks": 15,
+    "mean_reward": 1.0,
+    "errors": 0,
+    "scenario_total": 180,
+    "checkpoints": 22430,
+    "trials": [
+      {
+        "task": "01-handover",
+        "reward": 1.0,
+        "task_checksum": "077f327bcc8e0726849222e63582bb87f7c4a6e053b66c2c9d4e250758bc6656",
+        "reference_sha256": "5e0b2d970cf400afe8e084078ae82800a805a9cc3a414a299f1a03947901485e",
+        "scenarios": 12,
+        "checkpoints": 1466
+      },
+      {
+        "task": "02-handover",
+        "reward": 1.0,
+        "task_checksum": "0503f00a83a472ef2d459f6a7d474054418fd1cb56e4d480da4e631a717398a2",
+        "reference_sha256": "30919e9820819a65856c5392bed6bb101ed0bc407212853b002ca2f93c156613",
+        "scenarios": 12,
+        "checkpoints": 1466
+      },
+      {
+        "task": "03-handover",
+        "reward": 1.0,
+        "task_checksum": "7cf1e44846df65275b3b794abca8dce9f4ba2efc6670ac62fbcf0d400aa258e1",
+        "reference_sha256": "08693a485032abb70438dd90a205b5519565641eb8398ac2ef6b3794e8006ae4",
+        "scenarios": 12,
+        "checkpoints": 1466
+      },
+      {
+        "task": "04-handover",
+        "reward": 1.0,
+        "task_checksum": "f7e6550b06f9f0454ef4f03092e68b537eedb71d2e5949a6ffa4082ed4216e21",
+        "reference_sha256": "61603c793fc96dd5e21eb0ad064db0ffd5c617826613e5538c660118b2ef0bde",
+        "scenarios": 12,
+        "checkpoints": 1466
+      },
+      {
+        "task": "05-handover",
+        "reward": 1.0,
+        "task_checksum": "3dc17d3be05431950c51c6e5eb0c33c4af41130a96746fb91b29d8890eb03438",
+        "reference_sha256": "a5bc0c967c2abd11771912c9c2ffd966fd5587670072ad98e154dd6975e4646d",
+        "scenarios": 12,
+        "checkpoints": 1466
+      },
+      {
+        "task": "06-merchant",
+        "reward": 1.0,
+        "task_checksum": "88554fd6d0e189b99bce1518c6f46563eb3bf915467a9e876548ce1fee9410da",
+        "reference_sha256": "91e96944b85dae1b403131d4986c922ed0733f4d76062bfb60180a7789c36fb2",
+        "scenarios": 12,
+        "checkpoints": 1510
+      },
+      {
+        "task": "07-merchant",
+        "reward": 1.0,
+        "task_checksum": "3a36fdd0adbbaec9d019fbe8d28516c1975b072d8e2093edb2375fbcee9fbbb4",
+        "reference_sha256": "1878a254ebd8c1413bd82a9dc0bae3725020a7e09a6d823dfd2b59f4ef407720",
+        "scenarios": 12,
+        "checkpoints": 1510
+      },
+      {
+        "task": "08-merchant",
+        "reward": 1.0,
+        "task_checksum": "0c83881a518f850ab20ef2c3e78e618375f40b069865491c29804bff05300317",
+        "reference_sha256": "ba517b02592b13ce57e67019ec98713a72fc1c80363549d622556a4ba85e68a8",
+        "scenarios": 12,
+        "checkpoints": 1510
+      },
+      {
+        "task": "09-merchant",
+        "reward": 1.0,
+        "task_checksum": "ad67c55e140671f760fa45b8be2ec84f1b5453feac405952904009e2e0f31649",
+        "reference_sha256": "0360699f4860c18a26e9da7bf6e6b20347f7b2911f7e8e7f15c8009b044adfef",
+        "scenarios": 12,
+        "checkpoints": 1510
+      },
+      {
+        "task": "10-merchant",
+        "reward": 1.0,
+        "task_checksum": "ddab52b971859d11f0087bee48569126bc6652ad2d85a6042638474992d7b59a",
+        "reference_sha256": "d220d7ce202bc221ef31e79a344e6bf33f452a608d2b83e5817513c41ac277de",
+        "scenarios": 12,
+        "checkpoints": 1510
+      },
+      {
+        "task": "11-renewal",
+        "reward": 1.0,
+        "task_checksum": "0f79fbd64a2f638441637077457f287caeb99fd1a48aeb8d83de882dca0775db",
+        "reference_sha256": "bee2d4c09c6095b7cc9c92e3efad8fa3ba32849942d6aa44d8c79e604bcaafd8",
+        "scenarios": 12,
+        "checkpoints": 1510
+      },
+      {
+        "task": "12-renewal",
+        "reward": 1.0,
+        "task_checksum": "322e81f79619f8b6b5a98126daa329a83e03e2d499e2e73962068fa64d2bd34c",
+        "reference_sha256": "68aa33dfafe60afdd596fb1362ab6b6eb079c1aa697048583f1ba9f9d0da2aa9",
+        "scenarios": 12,
+        "checkpoints": 1510
+      },
+      {
+        "task": "13-renewal",
+        "reward": 1.0,
+        "task_checksum": "5df029d27f9e5d5c576ca07db0866b50c384d3f0513a5e933b6c2a555014c71e",
+        "reference_sha256": "5e5af5fda500338c6c54801129cda6cd81abf3f93ac63e6cff09c57d113e208a",
+        "scenarios": 12,
+        "checkpoints": 1510
+      },
+      {
+        "task": "14-renewal",
+        "reward": 1.0,
+        "task_checksum": "75260d820c5e6b7b5ca95c41ce26436a385c4159b930b238fd4680283c080384",
+        "reference_sha256": "437b1c254ef67f3f0f627be01e13f7b905fbbe9e1f5f9af917e5539af9334378",
+        "scenarios": 12,
+        "checkpoints": 1510
+      },
+      {
+        "task": "15-renewal",
+        "reward": 1.0,
+        "task_checksum": "86fea0ac4688b61230981c087a862696d0ca13c08b273445d00d8be9a7c54dc6",
+        "reference_sha256": "adc56761275fc095827b0efaa5896c3f8bdd50d99611776e0fabf0bd8d319924",
+        "scenarios": 12,
+        "checkpoints": 1510
+      }
+    ]
+  },
+  "independent_csv_audit": {
+    "cases": 15,
+    "valid_scenarios": 135,
+    "unavailable_scenarios": 30,
+    "feasible_policies_enumerated": 12960,
+    "independent_checks": 3725
+  },
+  "wrong_workbook_regressions": [
+    {
+      "case": "01-handover",
+      "mutation": "used_newest_record_irrespective_of_authority",
+      "score": 0.47922256,
+      "raw": 0.47922256,
+      "checks_failed": 404,
+      "examples": [
+        {
+          "scenario": "base",
+          "cell": "Evidence!B6",
+          "metric": "tax_rate record ID",
+          "reason": "Incorrect result",
+          "expected": 707,
+          "actual": 117
+        },
+        {
+          "scenario": "base",
+          "cell": "Evidence!C6",
+          "metric": "tax_rate normalized amount",
+          "reason": "Incorrect result",
+          "expected": 0.27,
+          "actual": 0.1985607
+        }
+      ]
+    },
+    {
+      "case": "01-handover",
+      "mutation": "treated_first_stub_as_full_year",
+      "score": 0.7,
+      "raw": 0.73826315,
+      "checks_failed": 199,
+      "examples": [
+        {
+          "scenario": "base",
+          "cell": "Paths!P6",
+          "metric": "Hold candidate value at period 2",
+          "reason": "Incorrect result",
+          "expected": 14.498764545386237,
+          "actual": 14.299908596452
+        },
+        {
+          "scenario": "base",
+          "cell": "Paths!P7",
+          "metric": "Hold candidate value at period 2",
+          "reason": "Incorrect result",
+          "expected": 14.498764545386237,
+          "actual": 14.299908596452
+        }
+      ]
+    },
+    {
+      "case": "06-merchant",
+      "mutation": "used_unconditional_transitions",
+      "score": 0.54323383,
+      "raw": 0.54323383,
+      "checks_failed": 638,
+      "examples": [
+        {
+          "scenario": "base",
+          "cell": "Paths!B8",
+          "metric": "Path probability",
+          "reason": "Incorrect result",
+          "expected": 0.013632101662320003,
+          "actual": 0.0723909228712
+        },
+        {
+          "scenario": "base",
+          "cell": "Paths!D8",
+          "metric": "Surrendered at second close",
+          "reason": "Incorrect result",
+          "expected": 0,
+          "actual": 1
+        }
+      ]
+    },
+    {
+      "case": "01-handover",
+      "mutation": "forgot_unrecovered_expansion_basis_on_sale",
+      "score": 0.7,
+      "raw": 0.73603788,
+      "checks_failed": 186,
+      "examples": [
+        {
+          "scenario": "base",
+          "cell": "Paths!G10",
+          "metric": "Period 2 cash flow including surrender",
+          "reason": "Incorrect result",
+          "expected": 56.105838169092756,
+          "actual": 55.7095992052664
+        },
+        {
+          "scenario": "base",
+          "cell": "Paths!J10",
+          "metric": "Period 2 cash tax",
+          "reason": "Incorrect result",
+          "expected": 0.0,
+          "actual": 0.396238963826393
+        }
+      ]
+    },
+    {
+      "case": "11-renewal",
+      "mutation": "capped_losses_on_trading_income_before_disposal",
+      "score": 0.7,
+      "raw": 0.97165644,
+      "checks_failed": 119,
+      "examples": [
+        {
+          "scenario": "earlier_notice",
+          "cell": "Paths!G6",
+          "metric": "Period 2 cash flow including surrender",
+          "reason": "Incorrect result",
+          "expected": 42.92428590137345,
+          "actual": 41.8501685912315
+        },
+        {
+          "scenario": "earlier_notice",
+          "cell": "Paths!J6",
+          "metric": "Period 2 cash tax",
+          "reason": "Incorrect result",
+          "expected": 0.9100768369065538,
+          "actual": 1.98419414704854
+        }
+      ]
+    },
+    {
+      "case": "06-merchant",
+      "mutation": "omitted_stable_reinvestment",
+      "score": 0.61453388,
+      "raw": 0.61453388,
+      "checks_failed": 419,
+      "examples": [
+        {
+          "scenario": "base",
+          "cell": "Paths!C6",
+          "metric": "Expanded at first close",
+          "reason": "Incorrect result",
+          "expected": 0,
+          "actual": 1
+        },
+        {
+          "scenario": "base",
+          "cell": "Paths!D6",
+          "metric": "Surrendered at second close",
+          "reason": "Incorrect result",
+          "expected": 1,
+          "actual": 0
+        }
+      ]
+    },
+    {
+      "case": "11-renewal",
+      "mutation": "released_working_capital_twice",
+      "score": 0.61384983,
+      "raw": 0.61384983,
+      "checks_failed": 442,
+      "examples": [
+        {
+          "scenario": "base",
+          "cell": "Paths!G6",
+          "metric": "Period 2 cash flow including surrender",
+          "reason": "Incorrect result",
+          "expected": 36.48477466636001,
+          "actual": 47.76468939366
+        },
+        {
+          "scenario": "base",
+          "cell": "Paths!O6",
+          "metric": "Period 2 settlement before cash tax",
+          "reason": "Incorrect result",
+          "expected": 58.522030727300006,
+          "actual": 69.8019454546
+        }
+      ]
+    },
+    {
+      "case": "11-renewal",
+      "mutation": "copied_backward_valuation_into_reconciliation",
+      "score": 0.7,
+      "raw": 0.988,
+      "checks_failed": 2,
+      "examples": [
+        {
+          "scenario": "independent_forward",
+          "cell": "Results!B9",
+          "metric": "Independent forward enterprise value",
+          "reason": "Incorrect result",
+          "expected": 87.98777392716963,
+          "actual": 83.0754361858477
+        },
+        {
+          "scenario": "independent_forward",
+          "cell": "Results!B10",
+          "metric": "Backward less forward enterprise value",
+          "reason": "Incorrect result",
+          "expected": -4.912337741321892,
+          "actual": 0
+        }
+      ]
+    },
+    {
+      "case": "06-merchant",
+      "mutation": "used_static_expansion_flag",
+      "score": 0.7,
+      "raw": 0.78980229,
+      "checks_failed": 374,
+      "examples": [
+        {
+          "scenario": "base",
+          "cell": "Paths!C6",
+          "metric": "Expanded at first close",
+          "reason": "Incorrect result",
+          "expected": 0,
+          "actual": 1
+        },
+        {
+          "scenario": "base",
+          "cell": "Paths!D6",
+          "metric": "Surrendered at second close",
+          "reason": "Incorrect result",
+          "expected": 1,
+          "actual": 0
+        }
+      ]
+    },
+    {
+      "case": "11-renewal",
+      "mutation": "equivalent_excel_flag_and_control_types",
+      "score": 1.0,
+      "raw": 1.0,
+      "checks_failed": 0,
+      "examples": []
+    },
+    {
+      "case": "06-merchant",
+      "mutation": "used_unobservable_period3_state_for_surrender",
+      "score": 0.7,
+      "raw": 0.79594492,
+      "checks_failed": 91,
+      "examples": [
+        {
+          "scenario": "base",
+          "cell": "Results!B6",
+          "metric": "Adaptive enterprise value",
+          "reason": "Incorrect result",
+          "expected": 237.771230921932,
+          "actual": 260.598676096
+        },
+        {
+          "scenario": "base",
+          "cell": "Results!B7",
+          "metric": "Best enterprise value precommitting expansion policy",
+          "reason": "Incorrect result",
+          "expected": 229.5434678686186,
+          "actual": 248.133573598907
+        }
+      ]
+    }
+  ],
+  "expansion": {
+    "batches": 67,
+    "tasks": 1005,
+    "unique_input_fingerprints": 1005,
+    "byte_identical_files": 15076,
+    "elapsed_seconds": [
+      52.54,
+      56.11
+    ],
+    "independent_heldout_csv_audit": {
+      "cases": 15,
+      "valid_scenarios": 135,
+      "unavailable_scenarios": 30,
+      "feasible_policies_enumerated": 12960,
+      "independent_checks": 3725
+    },
+    "heldout_workbook_recalculation": {
+      "tasks": 15,
+      "all_rewards": 1.0,
+      "checkpoints": 22430,
+      "trials": [
+        {
+          "task": "01-handover",
+          "score": 1.0,
+          "checks": 1466
+        },
+        {
+          "task": "02-handover",
+          "score": 1.0,
+          "checks": 1466
+        },
+        {
+          "task": "03-handover",
+          "score": 1.0,
+          "checks": 1466
+        },
+        {
+          "task": "04-handover",
+          "score": 1.0,
+          "checks": 1466
+        },
+        {
+          "task": "05-handover",
+          "score": 1.0,
+          "checks": 1466
+        },
+        {
+          "task": "06-merchant",
+          "score": 1.0,
+          "checks": 1510
+        },
+        {
+          "task": "07-merchant",
+          "score": 1.0,
+          "checks": 1510
+        },
+        {
+          "task": "08-merchant",
+          "score": 1.0,
+          "checks": 1510
+        },
+        {
+          "task": "09-merchant",
+          "score": 1.0,
+          "checks": 1510
+        },
+        {
+          "task": "10-merchant",
+          "score": 1.0,
+          "checks": 1510
+        },
+        {
+          "task": "11-renewal",
+          "score": 1.0,
+          "checks": 1510
+        },
+        {
+          "task": "12-renewal",
+          "score": 1.0,
+          "checks": 1510
+        },
+        {
+          "task": "13-renewal",
+          "score": 1.0,
+          "checks": 1510
+        },
+        {
+          "task": "14-renewal",
+          "score": 1.0,
+          "checks": 1510
+        },
+        {
+          "task": "15-renewal",
+          "score": 1.0,
+          "checks": 1510
+        }
+      ]
+    }
+  },
+  "candidate_image_probe": {
+    "task": "01-handover",
+    "no_reference": true,
+    "no_hidden_tests": true,
+    "no_workbook": true,
+    "files": [
+      "/app/data/case.csv",
+      "/app/data/notices.csv",
+      "/app/data/tape.csv"
+    ]
+  }
+}

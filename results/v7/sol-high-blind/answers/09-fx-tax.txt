@@ -1,0 +1,229 @@
+```python
+from csv import DictReader
+
+from openpyxl import Workbook
+from openpyxl.utils import get_column_letter
+
+
+def number(value):
+    try:
+        return float(value)
+    except ValueError:
+        return value
+
+
+def load(sheet, name, top, order=None):
+    with open(f"/app/data/{name}.csv", newline="", encoding="utf-8-sig") as file:
+        reader = DictReader(file)
+        fields = reader.fieldnames
+        records = [{key: number(value) for key, value in row.items()} for row in reader]
+    if order:
+        records.sort(key=lambda row: 0 if row[order] == "initial" else row[order])
+    rows = dict(zip(fields, range(top, top + len(fields))))
+    for field, row in rows.items():
+        sheet.cell(row, 1, field)
+    return [
+        {field: sheet.cell(row, col, record[field]).coordinate for field, row in rows.items()}
+        for col, record in enumerate(records, 2)
+    ]
+
+
+def formulas(sheet, col, entries):
+    for row, expression in entries.items():
+        sheet[f"{col}{row}"] = f"={expression}"
+
+
+def columns(count):
+    return [get_column_letter(i) for i in range(2, count + 2)]
+
+
+def year_headers(sheet, forecast):
+    for col, record in zip(columns(len(forecast)), forecast):
+        sheet[f"{col}5"] = int(sheet[record["year"]].value)
+
+
+wb = Workbook()
+controls = wb.active
+controls.title = "Controls"
+alpha, beta, results = [wb.create_sheet(name) for name in ("Alpha", "Beta", "Results")]
+wb.calculation.calcMode = "auto"
+wb.calculation.fullCalcOnLoad = True
+
+for row, (label, value) in enumerate((
+    ("Alpha operating EBIT multiplier", 1),
+    ("Alpha local operating rate shift", 0),
+    ("Alpha spot FX multiplier", 1),
+    ("Alpha hedge notional multiplier", 1),
+    ("Beta book EBIT multiplier", 1),
+    ("Beta operating rate shift", 0),
+    ("Beta taxable income offset fraction", 0.55),
+    ("Beta annual ownership-change limit", 6),
+    ("Joint probability coupling", 0.6218),
+    ("Contract cap multiplier", 1),
+), 2):
+    controls.cell(row, 1, label)
+    controls.cell(row, 2, value)
+
+af = load(alpha, "alpha_forecast", 17, "year")
+a, = load(alpha, "alpha_assumptions", 65)
+year_headers(alpha, af)
+growth = a["local_growth"]
+formulas(alpha, "B", {
+    35: f'{a["initial_spot"]}*Controls!B4',
+    36: f'{a["stable_local_rate"]}+Controls!B3',
+    37: f'(1+{a["stable_usd_inflation"]})/(1+{a["stable_local_inflation"]})',
+    38: f"F7*(1+{growth})",
+    39: f'IF(B36<={growth},NA(),B38/(B36-{growth})-{a["terminal_nwc_cash"]}/(1+B36))',
+    31: f"IF(B36<={growth},NA(),B51+B52)",
+    32: f'B31+B55+({a["local_cash"]}-{a["local_debt"]})*B35-{a["usd_debt"]}',
+    33: f'B32/{a["shares"]}',
+    51: "SUMPRODUCT(B12:F12/B11:F11)",
+    52: f'IF(B36<={growth},NA(),B58*(B38/(B57-B56)-{a["terminal_nwc_cash"]}/(1+B57))/F11)',
+    53: "B35*(SUMPRODUCT(B7:F7/B10:F10)+B39/F10)",
+    54: "B31-B53",
+    55: "SUMPRODUCT(B13:F13/B14:F14)",
+    56: f"(1+{growth})*B37-1",
+    57: "(1+B36)*B37-1",
+    58: "F9*B37",
+})
+
+for i, (col, f) in enumerate(zip(columns(len(af)), af)):
+    prev = get_column_letter(i + 1)
+    local_factor = f'(1+{f["local_rate"]}+Controls!B3)'
+    formulas(alpha, col, {
+        6: f'{f["ebit"]}*Controls!B2',
+        7: f'{col}6-MAX(0,{col}6)*{a["operating_tax"]}+{f["da"]}-{f["capex"]}-{f["nwc"]}',
+        8: f'(1+{f["usd_inflation"]})/(1+{f["local_inflation"]})',
+        9: f'{prev + "9" if i else "B35"}*{col}8',
+        10: f'{prev + "10" if i else "1"}*{local_factor}',
+        11: f'{prev + "11" if i else "1"}*{local_factor}*{col}8',
+        12: f"{col}7*{col}9",
+        13: f'{f["lcu_notional"]}*Controls!B5*({f["strike"]}-{col}9)*(1-{a["hedge_tax"]})',
+        14: f'{prev + "14" if i else "1"}*(1+{f["hedge_rate"]})',
+    })
+
+bf = load(beta, "beta_forecast", 17, "year")
+b, = load(beta, "beta_assumptions", 36)
+opening = load(beta, "beta_opening_losses", 45, "origin_period")
+year_headers(beta, bf)
+growth, tax = b["growth"], b["tax"]
+formulas(beta, "B", {
+    35: f'{b["rate"]}+Controls!B7',
+    31: f"IF(B35<={growth},NA(),SUM(B51:B53))",
+    32: f'B31+{b["cash"]}-{b["debt"]}',
+    33: f'B32/{b["shares"]}',
+    51: "SUMPRODUCT(B12:F12/B71:F71)",
+    52: f"IF(B35<={growth},NA(),B54*(1+{growth})/(B35-{growth})/F71)",
+    53: "SUMPRODUCT(B60:F60/G71:K71)",
+    54: "F14-F13",
+})
+
+for col, post, f in zip(columns(5), columns(10)[5:], bf):
+    formulas(beta, col, {
+        6: f'{f["ebit"]}*Controls!B6',
+        7: f'{col}6+{f["book_da"]}-{f["tax_dep"]}',
+        8: f"{col}68",
+        9: f"{col}69",
+        10: f"MAX(0,{col}7-{col}9)*{tax}",
+        11: f"{col}70",
+        12: f"{col}14-{col}10",
+        13: f"MAX(0,{col}7)*{tax}",
+        14: f'{col}6+{f["book_da"]}-{f["capex"]}-{f["nwc"]}',
+        60: f"(MAX(0,{post}66)-MAX(0,{post}66-{post}69))*{tax}",
+        61: f"{post}68",
+    })
+
+vintages = [(v["origin_period"], v["expiry_period"], v["amount"]) for v in opening]
+vintages += [(i, f'{i}+{b["tax_loss_life"]}', "0") for i in range(1, len(bf) + 1)]
+for period, col in enumerate(columns(len(bf) + 5), 1):
+    prev = get_column_letter(period)
+    taxable = f"{col}66"
+    limit = f"MAX(0,{taxable})*MIN(1,Controls!B8)"
+    remaining = f"{col}67"
+    expired, used, closing = [], [], []
+    for i, (origin, expiry, amount) in enumerate(vintages):
+        row = 73 + 3 * i
+        prior = amount if period == 1 else f"{prev}{row + 2}"
+        exp, use, close = (f"{col}{r}" for r in range(row, row + 3))
+        formulas(beta, col, {
+            row: f"IF({col}65>({expiry}),{prior},0)",
+            row + 1: f"MIN({prior}-{exp},MAX(0,{remaining}))",
+            row + 2: f"{prior}-{exp}-{use}+IF({col}65={origin},MAX(0,-{taxable}),0)",
+        })
+        remaining += f"-{use}"
+        expired.append(exp)
+        used.append(use)
+        closing.append(close)
+    formulas(beta, col, {
+        65: str(period),
+        66: f"{col}7" if period <= len(bf) else f"{prev}66*(1+{growth})",
+        67: f'IF({col}65>={b["ownership_period"]},MIN({limit},Controls!B9),{limit})',
+        68: f'SUM({",".join(expired)})',
+        69: f'SUM({",".join(used)})',
+        70: f'SUM({",".join(closing)})',
+        71: f"(1+$B$35)^{col}65",
+    })
+
+p, = load(results, "parent", 90)
+marks = load(results, "marks", 106, "year")
+transitions = load(results, "transition", 113, "after_state")
+coupling = "Controls!B10"
+for row, transition in enumerate(transitions, 43):
+    up_a, up_b = transition["p_alpha_up"], transition["p_beta_up"]
+    lower = f"MAX(0,{up_a}+{up_b}-1)"
+    upper = f"MIN({up_a},{up_b})"
+    formulas(results, "B", {
+        row: f"IF(OR({coupling}<0,{coupling}>1),NA(),{lower}+{coupling}*({upper}-{lower}))",
+    })
+    for col, expression in zip("CDE", (f"{up_a}-B{row}", f"{up_b}-B{row}", f"1-({up_a}+{up_b})+B{row}")):
+        formulas(results, col, {row: expression})
+
+states = (("up", "up"), ("up", "down"), ("down", "up"), ("down", "down"))
+for i, (col, (a_state, b_state)) in enumerate(zip(columns(4), states)):
+    path, cond = 60 + i, 44 + i
+    first_mark, second_mark = [
+        f'$B$27*{m["alpha_" + a_state]}+$B$28*{m["beta_" + b_state]}' for m in marks
+    ]
+    formulas(results, col, {
+        77: f"$B$48-{col}82",
+        78: f"$B$49-{col}83",
+        79: f"SUM(B{path}:E{path})",
+        81: f"{col}43",
+        82: f'MIN($B$48,{p["participation"]}*MAX(0,{col}84-{p["strike_1"]}))',
+        83: f'MIN($B$49,MAX(0,{p["floor_1"]}-{col}84))',
+        84: first_mark,
+        85: f"SUMPRODUCT(B{cond}:E{cond},B{path + 5}:E{path + 5})-SUMPRODUCT(B{cond}:E{cond},B{path + 10}:E{path + 10})",
+        86: second_mark,
+        87: f'{p["participation"]}*MAX(0,{col}86-{p["strike_2"]})',
+        88: f'MAX(0,{p["floor_2"]}-{col}86)',
+    })
+    for dest in columns(4):
+        formulas(results, dest, {
+            path: f"{col}81*{dest}{cond}",
+            path + 5: f"MIN({col}77,MAX(0,{dest}87-{col}82))",
+            path + 10: f"MIN({col}78,{dest}88)",
+        })
+
+formulas(results, "B", {
+    27: f'IFERROR(MAX(0,Alpha!B32)*{p["stake_alpha"]},NA())',
+    28: f'IFERROR(MAX(0,Beta!B32)*{p["stake_beta"]},NA())',
+    30: f'B34+{p["cash"]}+B32-{p["debt"]}',
+    31: "MAX(0,B30)",
+    32: "B51-B52",
+    33: f'B31/{p["shares"]}',
+    34: "B27+B28",
+    35: f'1+{p["first_rate"]}',
+    36: f'B35*(1+{p["second_rate"]})',
+    37: "B40/B35+B41/B36",
+    38: "B32-B37",
+    39: "SUM(B60:E63)",
+    40: "SUMPRODUCT(B81:E81,B82:E82)-SUMPRODUCT(B81:E81,B83:E83)",
+    41: "SUMPRODUCT(B81:E81,B85:E85)",
+    48: f'{p["receipt_cap"]}*Controls!B11',
+    49: f'{p["payout_cap"]}*Controls!B11',
+    51: "SUMPRODUCT(B79:E79,B82:E82)/B35+SUMPRODUCT(B60:E63,B65:E68)/B36",
+    52: "SUMPRODUCT(B79:E79,B83:E83)/B35+SUMPRODUCT(B60:E63,B70:E73)/B36",
+})
+
+wb.save("/app/output.xlsx")
+```

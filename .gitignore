@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+.env.*
+jobs/
+outputs/
+.DS_Store
+*.bundle
+.dcfeval-build-*/
